@@ -21,7 +21,9 @@ optdepends=(
 )
 provides=(rackbar)
 conflicts=(rackbar rackbar-bin)
-options=(!debug)
+# makepkg's -flto in CFLAGS makes the C half of aws-lc (rustls) unlinkable;
+# the release profile does its own LTO.
+options=(!debug !lto)
 source=("$_name::git+file://${RACKBAR_SOURCE:-$startdir/../..}")
 sha256sums=(SKIP)
 
