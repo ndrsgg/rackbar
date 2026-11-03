@@ -24,6 +24,7 @@ conflicts=(rackbar rackbar-bin)
 # makepkg's -flto in CFLAGS makes the C half of aws-lc (rustls) unlinkable;
 # the release profile does its own LTO.
 options=(!debug !lto)
+install=rackbar.install
 source=("$_name::git+file://${RACKBAR_SOURCE:-$startdir/../..}")
 sha256sums=(SKIP)
 

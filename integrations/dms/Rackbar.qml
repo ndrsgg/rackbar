@@ -31,23 +31,10 @@ PluginComponent {
         value: (root.pluginData.profile || "").trim()
     }
 
-    IpcHandler {
-        target: "rackbar"
-
-        function popout(): string {
-            root.triggerPopout();
-            return "toggled";
-        }
-
-        function refresh(): string {
-            RackbarService.refresh();
-            return "requested";
-        }
-
-        function status(): string {
-            return RackbarService.summary();
-        }
-    }
+    // One IPC target for however many bars show the widget; the service
+    // owns it and opens the popout of the first instance.
+    Component.onCompleted: RackbarService.registerWidget(root)
+    Component.onDestruction: RackbarService.unregisterWidget(root)
 
     // MARK: Bar
 
@@ -172,6 +159,15 @@ PluginComponent {
                     detail: RackbarService.profile ? "RACKBAR_PROFILE=" + RackbarService.profile + " rackbar daemon" : "systemctl --user enable --now rackbar"
                     actionText: RackbarService.profile ? "" : I18n.trFor("rackbar", "Start")
                     onAction: RackbarService.startDaemon()
+                }
+
+                Notice {
+                    visible: !popout.selected && RackbarService.daemonOutdated && !RackbarService.profile
+                    iconName: "update"
+                    text: I18n.trFor("rackbar", "The daemon still runs the build from before the update.")
+                    detail: (RackbarService.state?.engine ?? "") + " → " + RackbarService.installedEngine
+                    actionText: I18n.trFor("rackbar", "Restart")
+                    onAction: RackbarService.restartDaemon()
                 }
 
                 Notice {

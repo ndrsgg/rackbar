@@ -251,9 +251,6 @@
   "No projects yet": {
     "No projects yet": "Noch keine Projekte"
   },
-  "%1 servers in %2 projects": {
-    "%1 servers in %2 projects": "%1 Server in %2 Projekten"
-  },
   "%1 failed": {
     "%1 failed": "%1 fehlgeschlagen"
   },
@@ -262,5 +259,26 @@
   },
   "demo": {
     "demo": "Demo"
+  },
+  "1 server": {
+    "1 server": "1 Server"
+  },
+  "1 project": {
+    "1 project": "1 Projekt"
+  },
+  "%1 projects": {
+    "%1 projects": "%1 Projekten"
+  },
+  "Could not restart the Rackbar daemon": {
+    "Could not restart the Rackbar daemon": "Der Rackbar-Daemon ließ sich nicht neu starten"
+  },
+  "The daemon still runs the build from before the update.": {
+    "The daemon still runs the build from before the update.": "Der Daemon läuft noch mit dem Build von vor dem Update."
+  },
+  "Restart": {
+    "Restart": "Neu starten"
+  },
+  "%1 in %2": {
+    "servers in projects": "%1 in %2"
   }
 }

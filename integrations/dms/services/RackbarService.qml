@@ -36,7 +36,14 @@ Singleton {
     readonly property bool demo: state?.demo ?? false
     readonly property var ssh: state?.ssh ?? null
     readonly property string sshState: ssh?.status?.state ?? "off"
-    readonly property bool sshNeedsInclude: running && sshState !== "off" && !(ssh?.included ?? false)
+    // Only a daemon that says so: one older than the plugin does not report
+    // `included` at all, and that is not the same as "missing".
+    readonly property bool sshNeedsInclude: running && sshState !== "off" && ssh?.included === false
+
+    // The installed `rackbar`, to notice a daemon still running an older
+    // build after an update.
+    property string installedEngine: ""
+    readonly property bool daemonOutdated: running && installedEngine.length > 0 && (state?.engine ?? "") !== installedEngine
     readonly property int serverCount: projects.reduce((n, p) => n + p.servers.length, 0)
     readonly property int failedCount: projects.filter(p => p.error).length
     readonly property bool hasAccounts: projects.length > 0 || (config?.accounts?.length ?? 0) > 0
@@ -88,6 +95,40 @@ Singleton {
         now = Date.now() / 1000;
     }
 
+    // MARK: IPC
+
+    property var _widgets: []
+
+    function registerWidget(widget) {
+        if (!_widgets.includes(widget))
+            _widgets = _widgets.concat([widget]);
+    }
+
+    function unregisterWidget(widget) {
+        _widgets = _widgets.filter(w => w !== widget);
+    }
+
+    IpcHandler {
+        target: "rackbar"
+
+        function popout(): string {
+            const widget = root._widgets[0];
+            if (!widget)
+                return "NO_WIDGET: add Rackbar to a bar first";
+            widget.triggerPopout();
+            return "toggled";
+        }
+
+        function refresh(): string {
+            root.refresh();
+            return "requested";
+        }
+
+        function status(): string {
+            return root.summary();
+        }
+    }
+
     // MARK: Commands
 
     // stderr is folded into stdout so an error reaches the toast in the
@@ -115,6 +156,23 @@ Singleton {
                 ToastService.showError(I18n.trFor("rackbar", "Could not refresh"), lastLine(output));
         });
     }
+
+    function checkEngine() {
+        Proc.runCommand("rackbar.version", [root.command, "--version"], (output, code) => {
+            root.installedEngine = code === 0 ? output.trim().replace(/^rackbar /, "") : "";
+        }, 0, 5000, root);
+    }
+
+    function restartDaemon() {
+        Proc.runCommand("rackbar.restart", ["systemctl", "--user", "restart", "rackbar.service"], (output, code) => {
+            if (code !== 0)
+                ToastService.showError(I18n.trFor("rackbar", "Could not restart the Rackbar daemon"), "systemctl --user restart rackbar");
+        }, 0, 15000, root);
+    }
+
+    onCommandChanged: checkEngine()
+    onRunningChanged: if (running) checkEngine()
+    Component.onCompleted: checkEngine()
 
     function startDaemon() {
         if (profile) {
@@ -300,7 +358,9 @@ Singleton {
             return I18n.trFor("rackbar", "The Rackbar daemon is not running");
         if (!projects.length)
             return I18n.trFor("rackbar", "No projects yet");
-        let text = I18n.trFor("rackbar", "%1 servers in %2 projects").arg(serverCount).arg(projects.length);
+        const servers = serverCount === 1 ? I18n.trFor("rackbar", "1 server") : I18n.trFor("rackbar", "%1 servers").arg(serverCount);
+        const projectsText = projects.length === 1 ? I18n.trFor("rackbar", "1 project") : I18n.trFor("rackbar", "%1 projects").arg(projects.length);
+        let text = I18n.trFor("rackbar", "%1 in %2", "servers in projects").arg(servers).arg(projectsText);
         if (failedCount > 0)
             text += " · " + I18n.trFor("rackbar", "%1 failed").arg(failedCount);
         if (refreshing)

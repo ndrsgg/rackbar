@@ -26,6 +26,9 @@ dms ipc call plugins enable rackbar
 dms ipc call plugins reload rackbar
 ```
 
+`plugins reload` reloads the widget and its components, not the
+`RackbarService` singleton: after a change to `services/`, run `dms restart`.
+
 Then add **Rackbar** to a bar in Settings → Bar.
 
 ## Use
