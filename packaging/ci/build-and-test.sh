@@ -37,7 +37,7 @@ fi
 
 echo "== installing"
 pacman -U --noconfirm "$package" >/dev/null
-pacman -Qlq "$(pacman -Qpq "$package")" | grep -E 'bin/rackbar$|rackbar\.service$'
+pacman -Qlq "$(pacman -Qpq "$package")" | grep -E '/usr/bin/rackbar$|/rackbar\.service$'
 
 echo "== smoke test as an unprivileged user with a fresh keyring"
 cp "$src/packaging/smoke-test.sh" /home/builder/smoke-test.sh

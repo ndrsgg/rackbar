@@ -45,7 +45,8 @@ step "daemon in demo mode"
 daemon=$!
 wait_for "$state" 5 || { cat "$work/daemon.log"; fail "no state file"; }
 sleep 0.3
-"$rackbar" status | tee /dev/stderr | grep -q '(demo)' || fail "status does not say demo"
+out=$("$rackbar" status) && echo "$out"
+[[ $out == *"(demo)"* ]] || fail "status does not say demo"
 "$rackbar" refresh || fail "refresh was not accepted"
 if "$rackbar" daemon --demo 2>/dev/null; then fail "a second daemon started"; fi
 [[ $(stat -c %a "$state") == 600 ]] || fail "state file is not mode 600"
@@ -74,13 +75,14 @@ if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
   cat >"$XDG_CONFIG_HOME/rackbar-smoke/config.json" <<'JSON'
 {"accounts":[{"label":"acme","credentials":[{"key":"rackbar-smoke-missing"}]}]}
 JSON
-  "$rackbar" list --direct | tee /dev/stderr | grep -q 'No token in the keyring' || fail "missing token not reported"
+  out=$("$rackbar" list --direct) && echo "$out"
+  [[ $out == *"No token in the keyring"* ]] || fail "missing token not reported"
   "$rackbar" account remove acme
 else
   step "keyring: skipped, no D-Bus session"
 fi
 
-if [[ -n ${RACKBAR_SMOKE_NETWORK:-} ]]; then
+if [[ ${RACKBAR_SMOKE_NETWORK:-0} == 1 ]]; then
   step "network: Hetzner refuses an invalid token in its own words"
   if out=$(echo rackbar-invalid-token | "$rackbar" account add --label smoke 2>&1); then fail "an invalid token was kept"; fi
   echo "$out"
