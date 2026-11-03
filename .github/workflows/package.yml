@@ -1,0 +1,26 @@
+name: Arch package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["crates/**", "packaging/**", "Cargo.toml", "Cargo.lock", ".github/workflows/package.yml"]
+  pull_request:
+    paths: ["crates/**", "packaging/**", "Cargo.toml", "Cargo.lock", ".github/workflows/package.yml"]
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      # git before checkout, or the checkout has no .git for makepkg to clone.
+      - run: pacman -Syu --noconfirm git
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build, install, smoke test
+        run: RACKBAR_SOURCE="$GITHUB_WORKSPACE" RACKBAR_OUT="$GITHUB_WORKSPACE/dist" bash packaging/ci/build-and-test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rackbar-arch-package
+          path: dist/*.pkg.tar.zst

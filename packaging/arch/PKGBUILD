@@ -1,0 +1,63 @@
+# Builds the committed HEAD of the checkout this file lives in — exactly what
+# an AUR rackbar-git build would get, without uncommitted changes:
+#
+#   cd packaging/arch && makepkg -si
+#
+# Maintainer: Andreas Widmer <andreas@widmer.im>
+
+pkgname=rackbar-git
+_name=rackbar
+pkgver=0.1.0.r0.g0000000
+pkgrel=1
+pkgdesc='Servers from every cloud project in the bar and the terminal, with an ssh config that writes itself'
+arch=(x86_64 aarch64)
+url='https://rackbar.app'
+license=(MIT)
+depends=(gcc-libs glibc)
+makedepends=(cargo git)
+optdepends=(
+  'gnome-keyring: a Secret Service to keep the tokens in'
+  'keepassxc: a Secret Service to keep the tokens in'
+)
+provides=(rackbar)
+conflicts=(rackbar rackbar-bin)
+options=(!debug)
+source=("$_name::git+file://${RACKBAR_SOURCE:-$startdir/../..}")
+sha256sums=(SKIP)
+
+pkgver() {
+  cd "$_name"
+  local version
+  version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+  printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  RACKBAR_GIT_COMMIT=$(git rev-parse --short=7 HEAD)
+  export RACKBAR_GIT_COMMIT
+  cargo build --frozen --release -p rackbar
+}
+
+check() {
+  cd "$_name"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  RACKBAR_GIT_COMMIT=$(git rev-parse --short=7 HEAD)
+  export RACKBAR_GIT_COMMIT
+  cargo test --frozen
+}
+
+package() {
+  cd "$_name"
+  install -Dm755 target/release/rackbar -t "$pkgdir/usr/bin"
+  install -Dm644 packaging/systemd/rackbar.service -t "$pkgdir/usr/lib/systemd/user"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 README.md -t "$pkgdir/usr/share/doc/$_name"
+}

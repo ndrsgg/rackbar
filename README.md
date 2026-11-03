@@ -14,22 +14,46 @@ the same idea for the Omarchy bar.
 
 > **Linux, in progress.** The engine is being rewritten in Rust
 > (`crates/`) as one core for every platform and, later, more providers than
-> Hetzner. The `rackbar` command already lists your fleet from the Secret
-> Service keyring; the daemon and a DankMaterialShell plugin come next. The
-> macOS app under `macos/` still uses the Swift core for now.
+> Hetzner. On Linux, `rackbar` and its daemon work today; a DankMaterialShell
+> plugin comes next. The macOS app under `macos/` still uses the Swift core.
 
-### Linux, for now
+### Linux
 
 ```bash
-cargo build --release
-./target/release/rackbar account add --label acme     # asks for the token, no echo
-./target/release/rackbar list                          # or: list web, list --json, list --demo
-./target/release/rackbar ssh preview
+cd packaging/arch && makepkg -si                 # or: cargo build --release
+rackbar account add --label acme                 # asks for the token, no echo
+rackbar list                                     # list web, list --json, list --demo
+systemctl --user enable --now rackbar            # the daemon: polls, keeps the state, syncs ssh
+rackbar config set ssh.enabled true
+rackbar ssh include                              # the two lines for ~/.ssh/config
+rackbar status
 ```
 
 Tokens go into the Secret Service (gnome-keyring, KeePassXC) under
 `application=rackbar`; `~/.config/rackbar/config.json` holds only the labels
-and the keyring keys.
+and the keyring keys. The daemon is the only process that talks to the
+providers. It writes `$XDG_RUNTIME_DIR/rackbar/state.json` for the bar to
+read, and syncs `~/.ssh/rackbar/config`, never your own `~/.ssh/config`.
+
+**Profiles.** `RACKBAR_PROFILE=dev` (or `--profile dev`) gives a build its
+own config, keyring entries, state, socket and ssh folder (`rackbar-dev`), so
+a development build runs beside the installed one:
+
+```bash
+RACKBAR_PROFILE=dev cargo run -- daemon --demo   # an invented fleet, no token needed
+```
+
+**Testing a delivery.**
+
+| What | How |
+| --- | --- |
+| The code | `cargo test`, `RACKBAR_LIVE=1 cargo test` |
+| A build, without touching your data | `RACKBAR=./target/debug/rackbar packaging/smoke-test.sh` |
+| The package on this machine | `cd packaging/arch && makepkg -si`, then `packaging/smoke-test.sh`; `rackbar --version` names the commit |
+| The package on a clean Arch | `packaging/test-in-container.sh` builds HEAD in a fresh container, installs it, runs the smoke test |
+| A given package (CI artifact, release) | `packaging/test-in-container.sh path/to/rackbar-git-….pkg.tar.zst`, or `sudo pacman -U` it here |
+
+CI runs the container steps on every change and keeps the package as an artifact.
 
 ## What it does
 
@@ -149,7 +173,8 @@ cargo build --release
 | Path | What |
 | --- | --- |
 | `crates/rackbar-core/` | The Rust core: the provider trait and Hetzner behind it, merging credentials into labels, the ssh config renderer and writer, the state the frontends read. |
-| `crates/rackbar/` | The `rackbar` command: keyring, config, listing. The daemon comes here. |
+| `crates/rackbar/` | The `rackbar` command and daemon: keyring, config, profiles, the state file and socket. |
+| `packaging/` | The systemd user unit, the Arch PKGBUILD, the smoke test and the container test. |
 | `macos/RackbarCore/` | The Swift core the macOS app still uses. |
 | `macos/App/` | The SwiftUI app: menu bar panel, settings window, Keychain, the sandboxed folder grant. |
 | `macos/App/Rackbar.entitlements` | Everything the sandbox lets Rackbar do. |

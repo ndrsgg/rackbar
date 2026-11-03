@@ -1,14 +1,19 @@
 //! `~/.config/rackbar/config.json`: the labels and which keyring keys belong
-//! to them, and the ssh settings. Never a token — those are in the keyring.
+//! to them, and the settings. Never a token — those are in the keyring.
 
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-use std::path::PathBuf;
+use std::path::Path;
 
-use anyhow::{Context, Result};
-use rackbar_core::Account;
+use anyhow::{Context, Result, bail};
+use rackbar_core::{Account, ssh};
 use serde::{Deserialize, Serialize};
+
+use crate::paths::Paths;
+
+pub const MIN_INTERVAL: u64 = 60;
+pub const MAX_INTERVAL: u64 = 24 * 60 * 60;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -40,29 +45,9 @@ impl Default for SshSettings {
     }
 }
 
-pub fn home() -> Result<PathBuf> {
-    std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from).context("HOME is not set")
-}
-
-fn xdg(variable: &str, fallback: &str) -> Result<PathBuf> {
-    match std::env::var_os(variable).map(PathBuf::from) {
-        // The spec says a relative path is to be ignored.
-        Some(path) if path.is_absolute() => Ok(path),
-        _ => Ok(home()?.join(fallback)),
-    }
-}
-
-pub fn config_dir() -> Result<PathBuf> {
-    Ok(xdg("XDG_CONFIG_HOME", ".config")?.join("rackbar"))
-}
-
-pub fn path() -> Result<PathBuf> {
-    Ok(config_dir()?.join("config.json"))
-}
-
 impl Config {
-    pub fn load() -> Result<Self> {
-        let path = path()?;
+    pub fn load(paths: &Paths) -> Result<Self> {
+        let path = paths.config_file();
         match fs::read(&path) {
             Ok(data) => serde_json::from_slice(&data).with_context(|| format!("cannot read {}", path.display())),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(Self::default()),
@@ -71,27 +56,67 @@ impl Config {
     }
 
     /// Atomically: a half-written config would lose every label.
-    pub fn save(&self) -> Result<()> {
-        let dir = config_dir()?;
-        DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&dir)
-            .with_context(|| format!("cannot create {}", dir.display()))?;
-        let target = path()?;
-        let temporary = dir.join(format!(".config.json.{}", std::process::id()));
-        let data = serde_json::to_vec_pretty(self)?;
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&temporary)
-            .with_context(|| format!("cannot write {}", temporary.display()))?;
-        file.write_all(&data)?;
-        file.write_all(b"\n")?;
-        file.sync_all()?;
-        drop(file);
-        fs::rename(&temporary, &target).with_context(|| format!("cannot write {}", target.display()))
+    pub fn save(&self, paths: &Paths) -> Result<()> {
+        let mut data = serde_json::to_vec_pretty(self)?;
+        data.push(b'\n');
+        write_atomic(&paths.config_file(), &data)
     }
+
+    pub fn interval(&self) -> u64 {
+        self.refresh_interval.clamp(MIN_INTERVAL, MAX_INTERVAL)
+    }
+
+    /// `rackbar config set <key> <value>`, checked before it is kept.
+    pub fn set(&mut self, key: &str, value: &str) -> Result<()> {
+        match key {
+            "refresh-interval" => {
+                let seconds: u64 = value.parse().context("refresh-interval is a number of seconds")?;
+                if !(MIN_INTERVAL..=MAX_INTERVAL).contains(&seconds) {
+                    bail!("refresh-interval must be between {MIN_INTERVAL} and {MAX_INTERVAL} seconds");
+                }
+                self.refresh_interval = seconds;
+            }
+            "ssh.enabled" => {
+                self.ssh.enabled = match value {
+                    "true" | "on" | "yes" | "1" => true,
+                    "false" | "off" | "no" | "0" => false,
+                    _ => bail!("ssh.enabled is true or false"),
+                }
+            }
+            "ssh.user" => {
+                ssh::render(&[], value, "")?;
+                self.ssh.user = value.into();
+            }
+            "ssh.identity-file" => {
+                ssh::render(&[], "", value)?;
+                self.ssh.identity_file = value.into();
+            }
+            _ => bail!("unknown setting {key:?}; known: refresh-interval, ssh.enabled, ssh.user, ssh.identity-file"),
+        }
+        Ok(())
+    }
+}
+
+/// A temporary file beside the target, mode 600, renamed over it. The folder
+/// is created mode 700 when missing.
+pub fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+    let dir = path.parent().context("a file needs a folder")?;
+    DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)
+        .with_context(|| format!("cannot create {}", dir.display()))?;
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    let temporary = dir.join(format!(".{name}.{}", std::process::id()));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&temporary)
+        .with_context(|| format!("cannot write {}", temporary.display()))?;
+    file.write_all(data)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(&temporary, path).with_context(|| format!("cannot write {}", path.display()))
 }

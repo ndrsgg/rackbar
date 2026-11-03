@@ -2,30 +2,42 @@
 //! the same engine — in the bar.
 
 mod config;
+mod daemon;
+mod engine;
+mod ipc;
 mod keyring;
+mod paths;
 
 use std::io::{IsTerminal, Read};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use rackbar_core::providers::hetzner::demo;
 use rackbar_core::state::State;
 use rackbar_core::{Accounts, Credential, Project, Providers, Tone, fleet, ssh, ssh_alias};
 
 use crate::config::Config;
 use crate::keyring::Keyring;
+use crate::paths::Paths;
 
 #[derive(Parser)]
-#[command(name = "rackbar", version, about = "Every server at every provider, one command away. Read-only by design.")]
+#[command(
+    name = "rackbar",
+    version = engine::VERSION,
+    about = "Every server at every provider, one command away. Read-only by design."
+)]
 struct Cli {
+    /// Keep config, keyring entries, state and ssh folder apart, e.g. `dev`.
+    /// Also RACKBAR_PROFILE.
+    #[arg(long, global = true)]
+    profile: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// List every server and storage box, grouped by label.
+    /// List every server and storage box, grouped by label. Reads what the
+    /// daemon last saw when one is running, asks the providers otherwise.
     List {
         /// Only what matches: a name, an address, a label like env=prod.
         query: Option<String>,
@@ -35,10 +47,29 @@ enum Command {
         /// An invented fleet instead of the real one.
         #[arg(long)]
         demo: bool,
+        /// Ask the providers even when a daemon is running.
+        #[arg(long)]
+        direct: bool,
+    },
+    /// What the daemon last saw, in one line.
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ask the running daemon to refresh now.
+    Refresh,
+    /// Poll the providers, keep the state for the bar, sync the ssh config.
+    Daemon {
+        /// Serve the invented fleet: for working on a frontend without a token.
+        #[arg(long)]
+        demo: bool,
     },
     /// Labels and the tokens filed under them.
     #[command(subcommand)]
     Account(AccountCommand),
+    /// Settings: refresh-interval, ssh.enabled, ssh.user, ssh.identity-file.
+    #[command(subcommand)]
+    Config(ConfigCommand),
     /// The ssh config Rackbar writes.
     #[command(subcommand)]
     Ssh(SshCommand),
@@ -64,6 +95,18 @@ enum AccountCommand {
 }
 
 #[derive(Subcommand)]
+enum ConfigCommand {
+    Show {
+        #[arg(long)]
+        json: bool,
+    },
+    Set {
+        key: String,
+        value: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum SshCommand {
     /// The file as the next sync would write it.
     Preview {
@@ -76,25 +119,44 @@ enum SshCommand {
 
 #[tokio::main]
 async fn main() {
-    if let Err(error) = run(Cli::parse()).await {
+    let cli = Cli::parse();
+    let result = match Paths::from_env(cli.profile.clone()) {
+        Ok(paths) => run(cli.command, paths).await,
+        Err(error) => Err(error),
+    };
+    if let Err(error) = result {
         eprintln!("rackbar: {error:#}");
         std::process::exit(1);
     }
 }
 
-async fn run(cli: Cli) -> Result<()> {
-    match cli.command {
-        Command::List { query, json, demo } => {
-            let projects = if demo { demo::projects() } else { fetch(&Config::load()?).await? };
+async fn run(command: Command, paths: Paths) -> Result<()> {
+    match command {
+        Command::List { query, json, demo, direct } => {
+            let state = current_state(&paths, demo, direct).await?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&State::new(projects, now(), demo))?);
+                println!("{}", serde_json::to_string_pretty(&state)?);
             } else {
-                print_projects(&projects, query.as_deref().unwrap_or(""));
+                print_projects(&state.projects, query.as_deref().unwrap_or(""));
             }
         }
-        Command::Account(AccountCommand::Add { label, provider }) => add_account(&label, &provider).await?,
+        Command::Status { json } => {
+            let state_file = paths.state_file()?;
+            let Ok(data) = std::fs::read(&state_file) else {
+                bail!("no daemon is running for {}; start it with: systemctl --user start rackbar", paths.name());
+            };
+            if json {
+                println!("{}", String::from_utf8_lossy(&data));
+            } else {
+                let state: serde_json::Value = serde_json::from_slice(&data)?;
+                println!("{}", status_line(&state));
+            }
+        }
+        Command::Refresh => ipc::refresh(&paths).await?,
+        Command::Daemon { demo } => daemon::run(paths, demo).await?,
+        Command::Account(AccountCommand::Add { label, provider }) => add_account(&paths, &label, &provider).await?,
         Command::Account(AccountCommand::List { json }) => {
-            let config = Config::load()?;
+            let config = Config::load(&paths)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&config.accounts)?);
             } else if config.accounts.is_empty() {
@@ -107,48 +169,87 @@ async fn run(cli: Cli) -> Result<()> {
             }
         }
         Command::Account(AccountCommand::Remove { label }) => {
-            let mut config = Config::load()?;
+            let mut config = Config::load(&paths)?;
             let Some(account) = config.accounts.account_labelled(&label).cloned() else {
                 bail!("no label {label:?}");
             };
-            let keyring = Keyring::open().await?;
+            let keyring = Keyring::open(&paths).await?;
             for credential in &account.credentials {
                 keyring.remove(&credential.key).await?;
             }
             config.accounts = config.accounts.removing(&account.label);
-            config.save()?;
+            config.save(&paths)?;
+            ipc::poke(&paths).await;
             println!("Removed {} and {} token(s).", account.label, account.credentials.len());
         }
+        Command::Config(ConfigCommand::Show { json }) => {
+            let config = Config::load(&paths)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&config)?);
+            } else {
+                println!("profile            {}", paths.profile.as_deref().unwrap_or("(default)"));
+                println!("config file        {}", paths.config_file().display());
+                println!("refresh-interval   {}", config.refresh_interval);
+                println!("ssh.enabled        {}", config.ssh.enabled);
+                println!("ssh.user           {}", config.ssh.user);
+                println!("ssh.identity-file  {}", config.ssh.identity_file);
+                println!("ssh folder         {}", paths.ssh_folder().display());
+            }
+        }
+        Command::Config(ConfigCommand::Set { key, value }) => {
+            let mut config = Config::load(&paths)?;
+            config.set(&key, &value)?;
+            config.save(&paths)?;
+            ipc::poke(&paths).await;
+        }
         Command::Ssh(SshCommand::Preview { demo }) => {
-            let config = Config::load()?;
-            let projects = if demo { demo::projects() } else { fetch(&config).await? };
-            if !demo && !fleet::can_sync_ssh(&projects) && !config.accounts.is_empty() {
+            let config = Config::load(&paths)?;
+            let state = current_state(&paths, demo, false).await?;
+            if !demo && !config.accounts.is_empty() && !fleet::can_sync_ssh(&state.projects) {
                 eprintln!("rackbar: some projects failed to load; a sync would not write this.");
             }
-            print!("{}", ssh::render(&fleet::ssh_hosts(&projects), &config.ssh.user, &config.ssh.identity_file)?);
+            print!("{}", ssh::render(&fleet::ssh_hosts(&state.projects), &config.ssh.user, &config.ssh.identity_file)?);
         }
         Command::Ssh(SshCommand::Include) => {
-            let home = config::home()?;
-            let folder = home.join(".ssh").join("rackbar");
+            let folder = paths.ssh_folder();
             println!("Add these two lines at the end of ~/.ssh/config:\n");
-            println!("{}\n", ssh::include_directive(&folder, &home));
-            println!("Or run:\n\n{}", ssh::append_command(&folder, &home));
+            println!("{}\n", ssh::include_directive(&folder, paths.home()));
+            println!("Or run:\n\n{}", ssh::append_command(&folder, paths.home()));
         }
     }
     Ok(())
 }
 
-async fn fetch(config: &Config) -> Result<Vec<Project>> {
-    if config.accounts.is_empty() {
-        return Ok(vec![]);
+/// The daemon's view when it is running, a fresh fetch otherwise. A fetch
+/// from here never writes the ssh config: that is the daemon's job.
+async fn current_state(paths: &Paths, demo: bool, direct: bool) -> Result<State> {
+    let config = Config::load(paths)?;
+    if !demo && !direct && ipc::running(paths).await {
+        if let Ok(data) = std::fs::read(paths.state_file()?) {
+            if let Ok(state) = serde_json::from_slice::<StateFile>(&data) {
+                let ssh = engine::ssh_state(paths, &config, false, &state.projects, false);
+                let mut fresh = engine::state(&config, false, state.projects, ssh);
+                fresh.updated_at = state.updated_at;
+                return Ok(fresh);
+            }
+        }
     }
-    let keyring = Keyring::open().await?;
-    let credentials = keyring.tokens(config.accounts.all_credentials()).await?;
-    let fetches = Providers::new()?.fleet(credentials).await;
-    Ok(fleet::dedup_storage(fleet::merge(&fetches, &config.accounts)))
+    let projects = if demo { engine::demo_projects() } else { engine::fetch(paths, &config, &Providers::new()?).await };
+    let ssh = engine::ssh_state(paths, &config, demo, &projects, false);
+    let mut state = engine::state(&config, demo, projects, ssh);
+    state.updated_at = engine::now();
+    Ok(state)
 }
 
-async fn add_account(label: &str, provider: &str) -> Result<()> {
+/// The part of the daemon's state file the command line reads back.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StateFile {
+    updated_at: u64,
+    projects: Vec<Project>,
+}
+
+async fn add_account(paths: &Paths, label: &str, provider: &str) -> Result<()> {
     let provider = keyring::provider_from_arg(provider)?;
     let label = label.trim();
     if label.is_empty() {
@@ -158,7 +259,7 @@ async fn add_account(label: &str, provider: &str) -> Result<()> {
     if token.is_empty() || token.chars().any(char::is_whitespace) {
         bail!("that does not look like a token: it is empty or has spaces in it");
     }
-    let mut config = Config::load()?;
+    let mut config = Config::load(paths)?;
     let key = config.accounts.next_key(label).context("that label has as many tokens as Rackbar will keep")?;
 
     // Proven against the API before it is kept.
@@ -168,9 +269,10 @@ async fn add_account(label: &str, provider: &str) -> Result<()> {
         .map_err(|failure| anyhow::anyhow!("{} refused the token: {}", provider.display_name(), failure.message))?;
 
     let credential = Credential::new(key, provider);
-    Keyring::open().await?.store(&credential, label, &token).await?;
+    Keyring::open(paths).await?.store(&credential, label, &token).await?;
     config.accounts = config.accounts.adding(credential, label);
-    config.save()?;
+    config.save(paths)?;
+    ipc::poke(paths).await;
     println!("Added {label}: {} server(s), {} storage box(es).", data.servers.len(), data.storage.len());
     Ok(())
 }
@@ -187,8 +289,39 @@ fn read_token(provider: &str) -> Result<String> {
     }
 }
 
-fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+fn status_line(state: &serde_json::Value) -> String {
+    let projects = state["projects"].as_array().cloned().unwrap_or_default();
+    let servers: usize = projects.iter().map(|p| p["servers"].as_array().map_or(0, Vec::len)).sum();
+    let failed = projects.iter().filter(|p| !p["error"].is_null()).count();
+    let age = engine::now().saturating_sub(state["updatedAt"].as_u64().unwrap_or(0));
+    let mut line = format!("{servers} servers in {} labels", projects.len());
+    if failed > 0 {
+        line += &format!(", {failed} failed");
+    }
+    if state["updatedAt"].as_u64().unwrap_or(0) == 0 {
+        line += ", first refresh running";
+    } else {
+        line += &format!(", refreshed {}", ago(age));
+    }
+    let ssh = &state["ssh"]["status"];
+    line += &match ssh["state"].as_str() {
+        Some("synced") => format!(", ssh config has {} hosts", ssh["hosts"]),
+        Some("incomplete") => ", ssh config not written (a project failed)".into(),
+        Some("failed") => format!(", ssh failed: {}", ssh["message"].as_str().unwrap_or("")),
+        _ => String::new(),
+    };
+    if state["demo"].as_bool() == Some(true) {
+        line += " (demo)";
+    }
+    line
+}
+
+fn ago(seconds: u64) -> String {
+    match seconds {
+        0..60 => "just now".into(),
+        60..3600 => format!("{} min ago", seconds / 60),
+        _ => format!("{} h ago", seconds / 3600),
+    }
 }
 
 fn print_projects(projects: &[Project], query: &str) {

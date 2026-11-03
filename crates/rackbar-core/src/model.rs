@@ -6,13 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::accounts::{ProviderKind, ssh_namespace};
 
 /// The four ways a state is shown. Named after what a state *is*, not what it
 /// looks like, so a theme change cannot make two of them mean the same thing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tone {
     Live,
@@ -22,7 +22,7 @@ pub enum Tone {
     Bad,
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Volume {
     pub name: String,
@@ -33,7 +33,7 @@ pub struct Volume {
 }
 
 /// A provider-specific fact, grouped for display: "Traffic", "Protection", …
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Detail {
     pub group: String,
@@ -47,7 +47,7 @@ impl Detail {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DetailValue {
     Text {
@@ -72,7 +72,7 @@ impl DetailValue {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Server {
     pub provider: ProviderKind,
@@ -129,7 +129,7 @@ impl Server {
 
 /// Storage you reach over the network rather than mount on one server:
 /// a Hetzner Storage Box.
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Storage {
     pub provider: ProviderKind,
@@ -207,7 +207,7 @@ pub struct KeyFetch {
 }
 
 /// A label with everything its credentials returned, merged.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     pub label: String,
