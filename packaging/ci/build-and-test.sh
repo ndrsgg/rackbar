@@ -41,6 +41,9 @@ pacman -Qlq "$(pacman -Qpq "$package")" | grep -E '/usr/bin/rackbar$|/rackbar\.s
 
 echo "== smoke test as an unprivileged user with a fresh keyring"
 cp "$src/packaging/smoke-test.sh" /home/builder/smoke-test.sh
+# A "login" keyring as the default collection, as a desktop login leaves
+# it. gnome-keyring only creates one for a non-empty password; without it,
+# the Secret Service asks a graphical prompt, and there is no display here.
 sudo -u builder env RACKBAR_SMOKE_NETWORK="${RACKBAR_SMOKE_NETWORK:-1}" dbus-run-session -- bash -c '
-  printf "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+  printf smoke | gnome-keyring-daemon --unlock --daemonize --components=secrets >/dev/null
   bash ~/smoke-test.sh'
