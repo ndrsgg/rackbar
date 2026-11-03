@@ -1,0 +1,8 @@
+singleton RackbarService 1.0 ../services/RackbarService.qml
+RackGlyph 1.0 RackGlyph.qml
+ToneDot 1.0 ToneDot.qml
+ServerRow 1.0 ServerRow.qml
+StorageRow 1.0 StorageRow.qml
+ServerDetail 1.0 ServerDetail.qml
+CopyRow 1.0 CopyRow.qml
+Notice 1.0 Notice.qml

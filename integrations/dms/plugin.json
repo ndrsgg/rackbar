@@ -1,0 +1,17 @@
+{
+    "id": "rackbar",
+    "name": "Rackbar",
+    "description": "Every server in every cloud project, one click away: state, addresses to copy, and an ssh config that writes itself. Read-only by design.",
+    "version": "0.1.0",
+    "license": "MIT",
+    "author": "Andreas Widmer",
+    "type": "widget",
+    "capabilities": ["dankbar-widget", "servers", "ssh", "clipboard"],
+    "component": "./Rackbar.qml",
+    "settings": "./RackbarSettings.qml",
+    "startupCheck": "./StartupCheck.qml",
+    "icon": "dns",
+    "requires_dms": ">=2.0.0",
+    "dependencies": ["rackbar"],
+    "permissions": ["settings_read", "settings_write", "process"]
+}
