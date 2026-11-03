@@ -5,4 +5,5 @@ DerivedData/
 .build/
 .swiftpm/
 build/
-Config/Local.xcconfig
+macos/Config/Local.xcconfig
+/target/

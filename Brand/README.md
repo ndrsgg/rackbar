@@ -8,7 +8,7 @@ one running. Read as a list it is also a menu, which is what the app is.
 | `icon-light.svg`, `icon-dark.svg` | App icon, 1024 master: 824 px body at 100 px inset. |
 | `icon-mono.svg`, `icon-tint.svg` | Grayscale source and tinted preview, for the Tinted appearance. |
 | `icon-small-*.svg` | The pixel-fitted master for 32 px and below: no list lines, glow or highlights. |
-| `menubar.svg`, `menubar-problem.svg` | Menu bar template glyph, 18 pt canvas with a 16 pt live area. The app draws it in code (`App/Views/MenuBarIcon.swift`); keep the two in step. |
+| `menubar.svg`, `menubar-problem.svg` | Menu bar template glyph, 18 pt canvas with a 16 pt live area. The app draws it in code (`macos/App/Views/MenuBarIcon.swift`); keep the two in step. |
 | `og.html` | Social preview, 1280 × 640. |
 
 `render.sh` turns these into the app icon set, the site's favicon, icons,
