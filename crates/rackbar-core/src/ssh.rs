@@ -202,3 +202,72 @@ fn unique_suffix() -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     format!("{}-{nanos:x}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed))
 }
+
+// MARK: - The include in the user's own config
+//
+// Only on request (`rackbar ssh install`), and only ever these lines: the
+// rest of `~/.ssh/config` is passed through byte for byte.
+
+/// The comment above the lines Rackbar adds, so they can be found and taken
+/// out again.
+pub const INCLUDE_MARKER: &str = "# Added by Rackbar: the hosts it generates. Remove with `rackbar ssh uninstall`.";
+
+/// Every way the user's config might already name Rackbar's file: as written
+/// by `include_directive`, with `~`, `${HOME}`, `%d` or the full path.
+fn include_spellings(folder: &Path, home: &Path) -> Vec<String> {
+    let file = folder.join(FILE_NAME);
+    let mut spellings = vec![file.display().to_string()];
+    if let Ok(inside) = file.strip_prefix(home) {
+        let inside = inside.display();
+        spellings.extend([format!("~/{inside}"), format!("${{HOME}}/{inside}"), format!("%d/{inside}")]);
+    }
+    if let Ok(inside) = file.strip_prefix(home.join(".ssh")) {
+        spellings.push(inside.display().to_string());
+    }
+    spellings
+}
+
+/// Does this config already include Rackbar's file, anywhere?
+pub fn includes(config: &str, folder: &Path, home: &Path) -> bool {
+    let spellings = include_spellings(folder, home);
+    config.lines().any(|line| {
+        let mut words = line.split_whitespace();
+        let is_include = words.next().is_some_and(|word| word.eq_ignore_ascii_case("include"));
+        is_include && words.any(|word| spellings.iter().any(|s| s == word.trim_matches('"')))
+    })
+}
+
+/// The config with Rackbar's lines appended, or `None` when it already
+/// includes the file. Appended, because ssh takes the first value it finds:
+/// everything the user wrote above keeps winning.
+pub fn with_include(config: &str, folder: &Path, home: &Path) -> Option<String> {
+    if includes(config, folder, home) {
+        return None;
+    }
+    let mut next = config.to_string();
+    if !next.is_empty() && !next.ends_with('\n') {
+        next.push('\n');
+    }
+    if !next.is_empty() {
+        next.push('\n');
+    }
+    next.push_str(INCLUDE_MARKER);
+    next.push('\n');
+    next.push_str(&include_directive(folder, home));
+    next.push('\n');
+    Some(next)
+}
+
+/// The config without the lines `with_include` added, or `None` when they
+/// are not there. An `Include` the user wrote by hand is theirs and stays.
+pub fn without_include(config: &str, folder: &Path, home: &Path) -> Option<String> {
+    let block = format!("{INCLUDE_MARKER}\n{}\n", include_directive(folder, home));
+    let start = config.find(&block)?;
+    let mut before = config[..start].to_string();
+    let after = &config[start + block.len()..];
+    // The blank line `with_include` put before the block goes with it.
+    if before.ends_with("\n\n") {
+        before.pop();
+    }
+    Some(before + after)
+}

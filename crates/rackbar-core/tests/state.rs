@@ -62,8 +62,13 @@ fn removing_the_last_label_empties_the_file() {
 
 #[test]
 fn the_state_flags_a_problem_for_the_bar_icon() {
-    let ssh =
-        |status| SshState { status, folder: String::new(), include: String::new(), append_command: String::new() };
+    let ssh = |status| SshState {
+        status,
+        folder: String::new(),
+        include: String::new(),
+        append_command: String::new(),
+        included: false,
+    };
     assert!(!State::new("t", demo::projects(), ssh(SshStatus::Off)).problem);
     assert!(State::new("t", vec![project("broken", None, Some("401"))], ssh(SshStatus::Off)).problem);
     assert!(State::new("t", vec![], ssh(SshStatus::Failed { message: "x".into() })).problem);

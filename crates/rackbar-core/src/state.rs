@@ -60,6 +60,8 @@ pub struct SshState {
     pub include: String,
     /// A command that appends them.
     pub append_command: String,
+    /// Whether `~/.ssh/config` already includes Rackbar's file.
+    pub included: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

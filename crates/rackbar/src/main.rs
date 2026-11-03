@@ -7,6 +7,7 @@ mod engine;
 mod ipc;
 mod keyring;
 mod paths;
+mod user_ssh;
 
 use std::io::{IsTerminal, Read};
 
@@ -113,12 +114,23 @@ enum SshCommand {
         #[arg(long)]
         demo: bool,
     },
-    /// The two lines that go at the end of ~/.ssh/config, and a command to add them.
+    /// Turn the sync on and add the Include to the end of ~/.ssh/config, once.
+    /// Nothing else in that file is touched; a backup is kept beside it.
+    Install,
+    /// Take the Include out again, turn the sync off, delete Rackbar's file.
+    Uninstall,
+    /// The lines for ~/.ssh/config, to add them by hand instead.
     Include,
 }
 
 #[tokio::main]
 async fn main() {
+    // `rackbar list | head` should end quietly, like any Unix tool, rather
+    // than panic on the closed pipe.
+    // SAFETY: called before any other thread could be writing.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     let cli = Cli::parse();
     let result = match Paths::from_env(cli.profile.clone()) {
         Ok(paths) => run(cli.command, paths).await,
@@ -201,6 +213,50 @@ async fn run(command: Command, paths: Paths) -> Result<()> {
             config.set(&key, &value)?;
             config.save(&paths)?;
             ipc::poke(&paths).await;
+            let included = std::fs::read_to_string(user_ssh::config_path(&paths))
+                .is_ok_and(|text| ssh::includes(&text, &paths.ssh_folder(), paths.home()));
+            if key == "ssh.enabled" && config.ssh.enabled && !included {
+                println!("The hosts are written to {}.", paths.ssh_folder().join(ssh::FILE_NAME).display());
+                println!("For ssh to read them: rackbar ssh install (or rackbar ssh include, to add it by hand).");
+            }
+        }
+        Command::Ssh(SshCommand::Install) => {
+            let mut config = Config::load(&paths)?;
+            if !config.ssh.enabled {
+                config.ssh.enabled = true;
+                config.save(&paths)?;
+            }
+            let (change, file) = user_ssh::install(&paths)?;
+            ipc::poke(&paths).await;
+            match change {
+                user_ssh::Change::Done => println!(
+                    "Added to the end of {}:\n\n{}\n\nYour own settings above it keep winning. \
+                     Undo with: rackbar ssh uninstall",
+                    file.display(),
+                    ssh::include_directive(&paths.ssh_folder(), paths.home())
+                ),
+                user_ssh::Change::AlreadyThere => println!("{} already includes Rackbar's hosts.", file.display()),
+            }
+            if !ipc::running(&paths).await {
+                println!("The hosts are written by the daemon: systemctl --user enable --now {}", paths.name());
+            }
+        }
+        Command::Ssh(SshCommand::Uninstall) => {
+            let (change, file) = user_ssh::uninstall(&paths)?;
+            let mut config = Config::load(&paths)?;
+            config.ssh.enabled = false;
+            config.save(&paths)?;
+            let generated = paths.ssh_folder().join(ssh::FILE_NAME);
+            let _ = std::fs::remove_file(&generated);
+            let _ = std::fs::remove_dir(paths.ssh_folder());
+            ipc::poke(&paths).await;
+            match change {
+                user_ssh::Change::Done => println!("Removed Rackbar's lines from {}.", file.display()),
+                user_ssh::Change::AlreadyThere => {
+                    println!("{} has no lines Rackbar added; an Include you wrote yourself stays.", file.display())
+                }
+            }
+            println!("The ssh sync is off and {} is gone.", generated.display());
         }
         Command::Ssh(SshCommand::Preview { demo }) => {
             let config = Config::load(&paths)?;

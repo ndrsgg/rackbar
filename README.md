@@ -24,8 +24,7 @@ cd packaging/arch && makepkg -si                 # or: cargo build --release
 rackbar account add --label acme                 # asks for the token, no echo
 rackbar list                                     # list web, list --json, list --demo
 systemctl --user enable --now rackbar            # the daemon: polls, keeps the state, syncs ssh
-rackbar config set ssh.enabled true
-rackbar ssh include                              # the two lines for ~/.ssh/config
+rackbar ssh install                              # sync on, and the Include at the end of ~/.ssh/config
 rackbar status
 ```
 
@@ -33,7 +32,14 @@ Tokens go into the Secret Service (gnome-keyring, KeePassXC) under
 `application=rackbar`; `~/.config/rackbar/config.json` holds only the labels
 and the keyring keys. The daemon is the only process that talks to the
 providers. It writes `$XDG_RUNTIME_DIR/rackbar/state.json` for the bar to
-read, and syncs `~/.ssh/rackbar/config`, never your own `~/.ssh/config`.
+read, and syncs `~/.ssh/rackbar/config`.
+
+Your own `~/.ssh/config` is touched once, by `rackbar ssh install`, and only
+at the end: a comment, `Match all` and `Include rackbar/config`, so whatever
+you set above keeps winning. A symlinked config (stow, chezmoi) is written
+where it points, and the first change leaves `config.before-rackbar` beside
+it. `rackbar ssh uninstall` takes out exactly those lines and turns the sync
+off; `rackbar ssh include` prints them, to add them by hand instead.
 
 **Profiles.** `RACKBAR_PROFILE=dev` (or `--profile dev`) gives a build its
 own config, keyring entries, state, socket and ssh folder (`rackbar-dev`), so

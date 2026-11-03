@@ -62,6 +62,8 @@ pub fn ssh_state(paths: &Paths, config: &Config, demo: bool, projects: &[Project
         folder: folder.display().to_string(),
         include: ssh::include_directive(&folder, paths.home()),
         append_command: ssh::append_command(&folder, paths.home()),
+        included: std::fs::read_to_string(paths.home().join(".ssh/config"))
+            .is_ok_and(|config| ssh::includes(&config, &folder, paths.home())),
     }
 }
 

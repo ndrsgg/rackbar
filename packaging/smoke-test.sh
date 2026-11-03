@@ -36,7 +36,8 @@ echo "$version"
 [[ $version =~ ^rackbar\ [0-9]+\.[0-9]+\.[0-9]+ ]] || fail "unexpected version: $version"
 
 step "demo listing"
-"$rackbar" list --demo | grep -q 'production/web-1' || fail "demo list lacks production/web-1"
+out=$("$rackbar" list --demo)
+[[ $out == *production/web-1* ]] || fail "demo list lacks production/web-1"
 "$rackbar" list --demo --json | jq -e '.version == 1 and (.projects | length) == 2 and .demo' >/dev/null \
   || fail "demo json is not state version 1 with two projects"
 
@@ -67,8 +68,24 @@ wait_for "$HOME/.ssh/rackbar-smoke/config" 5 || { cat "$work/daemon.log"; fail "
 [[ $(stat -c %a "$HOME/.ssh/rackbar-smoke/config") == 600 ]] || fail "ssh config is not mode 600"
 [[ $(stat -c %a "$HOME/.ssh/rackbar-smoke") == 700 ]] || fail "ssh folder is not mode 700"
 if grep -q '^Host ' "$HOME/.ssh/rackbar-smoke/config"; then fail "hosts in an empty fleet"; fi
-"$rackbar" ssh include | grep -q 'Include rackbar-smoke/config' || fail "include line is wrong"
+out=$("$rackbar" ssh include)
+[[ $out == *"Include rackbar-smoke/config"* ]] || fail "include line is wrong"
 kill "$daemon"; wait "$daemon" 2>/dev/null || true; daemon=
+
+step "ssh install adds the include once, uninstall takes out only that"
+printf 'Host mine\n    User me\n' >"$HOME/.ssh/config"
+"$rackbar" ssh install >/dev/null
+grep -qx 'Include rackbar-smoke/config' "$HOME/.ssh/config" || fail "no Include after install"
+out=$("$rackbar" ssh install)
+[[ $out == *"already includes"* ]] || fail "a second install did not notice the first"
+[[ $(grep -c '^Include' "$HOME/.ssh/config") == 1 ]] || fail "the Include was added twice"
+"$rackbar" config show --json | jq -e '.ssh.enabled' >/dev/null || fail "install did not turn the sync on"
+"$rackbar" ssh uninstall >/dev/null
+[[ $(cat "$HOME/.ssh/config") == $'Host mine\n    User me' ]] || fail "uninstall changed the user's own lines"
+[[ ! -e $HOME/.ssh/rackbar-smoke/config ]] || fail "uninstall left the generated file"
+# Like any Unix tool: a closed pipe ends it quietly, no panic on stderr.
+err=$({ "$rackbar" list --demo | head -1 >/dev/null; } 2>&1 || true)
+[[ -z $err ]] || fail "a closed pipe printed: $err"
 
 if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
   step "keyring: a label without a token fails on its own"

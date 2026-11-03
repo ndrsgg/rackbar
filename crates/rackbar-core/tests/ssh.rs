@@ -134,3 +134,75 @@ fn a_missing_folder_is_an_error_not_a_crash() {
     let writer = SshConfigWriter::new("/nonexistent/rackbar-test");
     assert!(matches!(writer.write("Host a\n"), Err(SshConfigError::WriteFailed(_))));
 }
+
+mod user_config {
+    use std::path::Path;
+
+    use rackbar_core::ssh::{includes, with_include, without_include};
+
+    const HOME: &str = "/home/jane";
+
+    fn folder() -> std::path::PathBuf {
+        Path::new(HOME).join(".ssh/rackbar")
+    }
+
+    #[test]
+    fn appends_after_everything_the_user_wrote() {
+        let mine = "Host acme/*\n    User deploy\n";
+        let next = with_include(mine, &folder(), Path::new(HOME)).unwrap();
+        assert!(next.starts_with(mine));
+        assert!(next.ends_with("\nMatch all\nInclude rackbar/config\n"));
+        assert!(includes(&next, &folder(), Path::new(HOME)));
+    }
+
+    #[test]
+    fn a_config_without_a_final_newline_is_not_glued_onto() {
+        let next = with_include("Host a\n    User b", &folder(), Path::new(HOME)).unwrap();
+        assert!(next.starts_with("Host a\n    User b\n\n# Added by Rackbar"));
+    }
+
+    #[test]
+    fn an_empty_or_missing_config_gets_just_the_block() {
+        let next = with_include("", &folder(), Path::new(HOME)).unwrap();
+        assert!(next.starts_with("# Added by Rackbar"));
+    }
+
+    #[test]
+    fn an_include_written_any_other_way_counts() {
+        for line in [
+            "Include rackbar/config",
+            "include ~/.ssh/rackbar/config",
+            "Include ${HOME}/.ssh/rackbar/config",
+            "  Include %d/.ssh/rackbar/config",
+            "Include /home/jane/.ssh/rackbar/config other/config",
+            "Include \"~/.ssh/rackbar/config\"",
+        ] {
+            assert!(includes(line, &folder(), Path::new(HOME)), "{line:?}");
+            assert_eq!(with_include(line, &folder(), Path::new(HOME)), None, "{line:?}");
+        }
+        assert!(!includes("# Include rackbar/config", &folder(), Path::new(HOME)));
+        assert!(!includes("Include rackbar-dev/config", &folder(), Path::new(HOME)));
+    }
+
+    #[test]
+    fn uninstall_takes_out_exactly_what_install_put_in() {
+        for mine in ["", "Host a\n    User b\n", "Host a\n    User b"] {
+            let installed = with_include(mine, &folder(), Path::new(HOME)).unwrap();
+            let removed = without_include(&installed, &folder(), Path::new(HOME)).unwrap();
+            let expected = if mine.is_empty() || mine.ends_with('\n') { mine.to_string() } else { format!("{mine}\n") };
+            assert_eq!(removed, expected, "{mine:?}");
+        }
+    }
+
+    #[test]
+    fn uninstall_leaves_a_hand_written_include_alone() {
+        assert_eq!(without_include("Match all\nInclude rackbar/config\n", &folder(), Path::new(HOME)), None);
+    }
+
+    #[test]
+    fn lines_the_user_added_after_the_block_survive_uninstall() {
+        let installed = with_include("Host a\n", &folder(), Path::new(HOME)).unwrap() + "\nHost z\n    User q\n";
+        let removed = without_include(&installed, &folder(), Path::new(HOME)).unwrap();
+        assert_eq!(removed, "Host a\n\nHost z\n    User q\n");
+    }
+}
