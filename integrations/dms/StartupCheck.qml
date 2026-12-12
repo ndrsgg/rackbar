@@ -14,7 +14,7 @@ QtObject {
             }
             done({
                 "title": I18n.trFor("rackbar", "Rackbar needs the rackbar command"),
-                "details": I18n.trFor("rackbar", "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/ndrsgg/rackbar (packaging/arch: makepkg -si), then enable the plugin again.").arg(command)
+                "details": I18n.trFor("rackbar", "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.").arg(command)
             });
         }, 0, 5000);
     }

@@ -6,7 +6,7 @@ members = ["crates/rackbar-core", "crates/rackbar"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/ndrsgg/rackbar"
+repository = "https://github.com/wirecurl/rackbar"
 rust-version = "1.85"
 
 [profile.release]

@@ -5,7 +5,7 @@
 #   journalctl --user -u rackbar -f
 [Unit]
 Description=Rackbar: your servers at every provider, for the bar
-Documentation=https://github.com/ndrsgg/rackbar
+Documentation=https://github.com/wirecurl/rackbar
 # The keyring is unlocked with the graphical login.
 PartOf=graphical-session.target
 After=graphical-session.target
