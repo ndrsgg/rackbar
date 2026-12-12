@@ -62,13 +62,19 @@ and its granted folder. The Swift core is removed once the app runs on it.
 
 ## Packaging
 
-Arch first (the package carries the CLI, the daemon unit and the DMS widget),
-then Debian/Ubuntu, Fedora and Homebrew. Windows is not planned.
+Installing must not need a Rust toolchain or a clone. On Arch: `rackbar-bin`
+in the AUR from the binaries a tagged release builds, `rackbar-git` for the
+latest commit; each package carries the CLI, the daemon unit and the DMS
+widget. The widget is listed in the DMS plugin registry, and it says so when
+no Secret Service is running instead of failing on the first token. Then
+Debian/Ubuntu, Fedora and Homebrew. Windows is not planned.
 
 ## Order
 
 1. Finish the Rust core branch: README, the DMS widget in the package, merge.
-2. Typed credentials, then DigitalOcean as the second provider.
-3. Tray icon, Waybar module and `rackbar pick`.
-4. macOS app on the Rust engine; remove the Swift core.
-5. Proxmox VE, then further providers from the table.
+2. Distribution: tagged releases with binaries, `rackbar-bin` and
+   `rackbar-git` in the AUR, the DMS registry, a keyring check in the widget.
+3. Typed credentials, then DigitalOcean as the second provider.
+4. Tray icon, Waybar module and `rackbar pick`.
+5. macOS app on the Rust engine; remove the Swift core.
+6. Proxmox VE, then further providers from the table.
