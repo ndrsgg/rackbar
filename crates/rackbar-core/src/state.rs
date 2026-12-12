@@ -27,15 +27,20 @@ pub struct State {
     pub refresh_interval: u64,
     pub demo: bool,
     /// Something is wrong that the bar icon should show: a project failed to
-    /// load or the ssh config could not be written.
+    /// load, the keyring is out of reach or the ssh config could not be written.
     pub problem: bool,
+    /// Why the Secret Service could not be reached in the last round. Without
+    /// it no token can be added or read, even before the first label.
+    pub keyring_error: Option<String>,
     pub projects: Vec<Project>,
     pub ssh: SshState,
 }
 
 impl State {
-    pub fn new(engine: &str, projects: Vec<Project>, ssh: SshState) -> Self {
-        let problem = projects.iter().any(|p| !p.is_ok()) || matches!(ssh.status, SshStatus::Failed { .. });
+    pub fn new(engine: &str, projects: Vec<Project>, ssh: SshState, keyring_error: Option<String>) -> Self {
+        let problem = projects.iter().any(|p| !p.is_ok())
+            || keyring_error.is_some()
+            || matches!(ssh.status, SshStatus::Failed { .. });
         Self {
             version: STATE_VERSION,
             engine: engine.into(),
@@ -44,6 +49,7 @@ impl State {
             refresh_interval: 0,
             demo: false,
             problem,
+            keyring_error,
             projects,
             ssh,
         }

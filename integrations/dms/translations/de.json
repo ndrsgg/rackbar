@@ -167,8 +167,8 @@
   "Rackbar needs the rackbar command": {
     "Rackbar needs the rackbar command": "Rackbar braucht den Befehl rackbar"
   },
-  "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": {
-    "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": "Das Plugin zeigt, was der Rackbar-Daemon sieht, und %1 ist nicht installiert oder nicht im PATH.\n\nInstalliere es von https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si) und aktiviere das Plugin dann erneut."
+  "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it as https://github.com/wirecurl/rackbar describes, then enable the plugin again.": {
+    "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it as https://github.com/wirecurl/rackbar describes, then enable the plugin again.": "Das Plugin zeigt, was der Rackbar-Daemon sieht, und %1 ist nicht installiert oder nicht im PATH.\n\nInstalliere es, wie https://github.com/wirecurl/rackbar beschreibt, und aktiviere das Plugin dann erneut."
   },
   "Back": {
     "Back": "Zurück"
@@ -280,5 +280,8 @@
   },
   "%1 in %2": {
     "servers in projects": "%1 in %2"
+  },
+  "There is no keyring to keep the tokens in. Install gnome-keyring or KeePassXC with its Secret Service turned on, then log in again.": {
+    "There is no keyring to keep the tokens in. Install gnome-keyring or KeePassXC with its Secret Service turned on, then log in again.": "Es gibt keinen Schlüsselbund für die Tokens. Installiere gnome-keyring oder KeePassXC mit eingeschaltetem Secret Service und melde dich neu an."
   }
 }

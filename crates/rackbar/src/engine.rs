@@ -19,25 +19,36 @@ pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+/// One round's projects, and why the keyring was out of reach if it was.
+pub struct Fetched {
+    pub projects: Vec<Project>,
+    pub keyring_error: Option<String>,
+}
+
 /// Never fails as a whole: a keyring that cannot be reached fails every
-/// project, with the reason under each heading.
-pub async fn fetch(paths: &Paths, config: &Config, providers: &Providers<HttpTransport>) -> Vec<Project> {
+/// project, and the reason is given once, in `keyring_error`. It is opened
+/// even without a label, so a frontend can say so before the first token.
+pub async fn fetch(paths: &Paths, config: &Config, providers: &Providers<HttpTransport>) -> Fetched {
+    let keyring = Keyring::open(paths).await;
+    let keyring_error = keyring.as_ref().err().map(|error| format!("{error:#}"));
     if config.accounts.is_empty() {
-        return vec![];
+        return Fetched { projects: vec![], keyring_error };
     }
     let credentials = config.accounts.all_credentials();
-    let tokens = match Keyring::open(paths).await {
-        Ok(keyring) => keyring.tokens(credentials.clone()).await,
-        Err(error) => Err(error),
+    let fail_all = |message: String| -> Vec<KeyFetch> {
+        credentials
+            .iter()
+            .map(|c| KeyFetch { key: c.key.clone(), result: Err(FetchFailure::new(0, message.clone())) })
+            .collect()
     };
-    let fetches = match tokens {
-        Ok(tokens) => providers.fleet(tokens).await,
-        Err(error) => credentials
-            .into_iter()
-            .map(|c| KeyFetch { key: c.key, result: Err(FetchFailure::new(0, format!("{error:#}"))) })
-            .collect(),
+    let fetches = match keyring {
+        Err(_) => fail_all("No token: the keyring is out of reach".into()),
+        Ok(keyring) => match keyring.tokens(credentials.clone()).await {
+            Ok(tokens) => providers.fleet(tokens).await,
+            Err(error) => fail_all(format!("{error:#}")),
+        },
     };
-    fleet::dedup_storage(fleet::merge(&fetches, &config.accounts))
+    Fetched { projects: fleet::dedup_storage(fleet::merge(&fetches, &config.accounts)), keyring_error }
 }
 
 pub fn demo_projects() -> Vec<Project> {
@@ -67,8 +78,14 @@ pub fn ssh_state(paths: &Paths, config: &Config, demo: bool, projects: &[Project
     }
 }
 
-pub fn state(config: &Config, demo: bool, projects: Vec<Project>, ssh: SshState) -> State {
-    let mut state = State::new(VERSION, projects, ssh);
+pub fn state(
+    config: &Config,
+    demo: bool,
+    projects: Vec<Project>,
+    ssh: SshState,
+    keyring_error: Option<String>,
+) -> State {
+    let mut state = State::new(VERSION, projects, ssh, keyring_error);
     state.refresh_interval = config.interval();
     state.demo = demo;
     state

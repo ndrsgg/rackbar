@@ -87,6 +87,11 @@ out=$("$rackbar" ssh install)
 err=$({ "$rackbar" list --demo | head -1 >/dev/null; } 2>&1 || true)
 [[ -z $err ]] || fail "a closed pipe printed: $err"
 
+step "keyring: one out of reach is reported before the first label"
+out=$(DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent "$rackbar" list --direct --json)
+jq -e '.problem and (.keyringError | test("Secret Service"))' <<<"$out" >/dev/null \
+  || fail "a missing keyring was not reported: $(jq -c '{problem, keyringError}' <<<"$out")"
+
 if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
   step "keyring: a label without a token fails on its own"
   cat >"$XDG_CONFIG_HOME/rackbar-smoke/config.json" <<'JSON'

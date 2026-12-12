@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Runs as root inside a fresh Arch Linux, in a container or in CI:
-# builds the package from the git checkout at $RACKBAR_SOURCE (default /src)
-# as an unprivileged user, installs it with pacman, and runs the smoke test
-# in a D-Bus session with its own keyring.
+# Runs as root inside a fresh Arch Linux, in a container or in CI: builds
+# the checkout at $RACKBAR_SOURCE (default /src) as an unprivileged user,
+# signs it into a pacman repository, installs it from there the way a user
+# does, and runs the smoke test in a D-Bus session with its own keyring.
 #
-# RACKBAR_PACKAGE=/path/to/rackbar-*.pkg.tar.zst installs that file instead
-# of building one — for testing a build from CI or a release.
-# RACKBAR_OUT (default /out) receives the built package, when writable.
+# The repository is signed with RACKBAR_SIGNING_KEY, or else with a key made
+# for this run (see repo.sh). RACKBAR_OUT (default /out) receives it, when
+# writable.
+#
+# RACKBAR_REPO=<url> builds nothing and installs from a published repository
+# instead, trusting the key in packaging/arch/rackbar.asc.
 set -euo pipefail
 
 src=${RACKBAR_SOURCE:-/src}
@@ -15,29 +18,43 @@ out=${RACKBAR_OUT:-/out}
 echo "== installing build and test dependencies"
 pacman -Syu --noconfirm --needed base-devel git rust jq gnome-keyring libsecret dbus >/dev/null
 id builder >/dev/null 2>&1 || useradd -m builder
-# The checkout belongs to another uid; git would refuse to clone it.
+# The checkout belongs to another uid; git would refuse to read it.
 git config --system --add safe.directory '*'
 
-if [[ -n ${RACKBAR_PACKAGE:-} ]]; then
-  package=$RACKBAR_PACKAGE
-  echo "== testing the given package $(basename "$package")"
+if [[ -n ${RACKBAR_REPO:-} ]]; then
+  server=$RACKBAR_REPO
+  key_file=$src/packaging/arch/rackbar.asc
+  echo "== testing the published repository $server"
 else
-  echo "== building the package from $(git -C "$src" rev-parse --short=7 HEAD)"
-  rm -rf /home/builder/arch
-  cp -r "$src/packaging/arch" /home/builder/arch
-  chown -R builder: /home/builder/arch
-  sudo -u builder env RACKBAR_SOURCE="$src" bash -c 'cd ~/arch && makepkg --noconfirm --cleanbuild'
-  package=$(find /home/builder/arch -maxdepth 1 -name 'rackbar-git-*.pkg.tar.zst' ! -name '*-debug-*' | head -1)
+  repo=/home/builder/repo
+  rm -rf "$repo"
+  sudo -u builder env RACKBAR_OUT="$repo" CARGO_TARGET_DIR=/home/builder/target bash "$src/packaging/package.sh"
+  [[ -n ${RACKBAR_SIGNING_KEY:-} ]] || export RACKBAR_EPHEMERAL_KEY=1
+  sudo -u builder --preserve-env=RACKBAR_SIGNING_KEY,RACKBAR_EPHEMERAL_KEY bash "$src/packaging/ci/repo.sh" "$repo"
+  # Flat copies, as the release holds them, where pacman's download user
+  # (alpm) may read them.
+  served=/srv/rackbar
+  rm -rf "$served" && install -d -m755 "$served"
+  cp -L "$repo"/* "$served/"
+  chmod 644 "$served"/*
+  server=file://$served
+  key_file=$served/rackbar.asc
   if mkdir -p "$out" 2>/dev/null && [[ -w $out ]]; then
-    cp "$package" "$out/"
-    [[ -n ${HOST_UID:-} ]] && chown "$HOST_UID:${HOST_GID:-$HOST_UID}" "$out/$(basename "$package")"
-    echo "== package copied to $out/$(basename "$package")"
+    cp "$served"/* "$out/"
+    [[ -n ${HOST_UID:-} ]] && chown -R "$HOST_UID:${HOST_GID:-$HOST_UID}" "$out"
+    echo "== repository copied to $out"
   fi
 fi
 
-echo "== installing"
-pacman -U --noconfirm "$package" >/dev/null
-files=$(pacman -Qlq "$(pacman -Qpq "$package")")
+echo "== installing from the repository, signatures required"
+fingerprint=$(gpg --batch --with-colons --show-keys "$key_file" | awk -F: '$1 == "fpr" { print $10; exit }')
+# The image ships no local master key, and signing a key needs one.
+pacman-key --init >/dev/null 2>&1
+pacman-key --add "$key_file" >/dev/null
+pacman-key --lsign-key "$fingerprint" >/dev/null
+printf '\n[rackbar]\nSigLevel = Required\nServer = %s\n' "$server" >>/etc/pacman.conf
+pacman -Sy --noconfirm rackbar >/dev/null
+files=$(pacman -Qlq rackbar)
 for file in /usr/bin/rackbar /usr/lib/systemd/user/rackbar.service /etc/xdg/quickshell/dms-plugins/rackbar/plugin.json; do
   grep -qx "$file" <<<"$files" || { echo "FAIL: the package lacks $file" >&2; exit 1; }
   echo "$file"

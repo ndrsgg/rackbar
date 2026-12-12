@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    # The signing key is a secret of this environment, which only v* tags may use.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      # git before checkout, or the checkout has no .git to build from.
+      - run: pacman -Syu --noconfirm git github-cli
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Build, sign, install, smoke test
+        env:
+          RACKBAR_SIGNING_KEY: ${{ secrets.PACKAGE_SIGNING_KEY }}
+        run: |
+          [ -n "$RACKBAR_SIGNING_KEY" ] || { echo "the PACKAGE_SIGNING_KEY secret is not set"; exit 1; }
+          RACKBAR_SOURCE="$GITHUB_WORKSPACE" RACKBAR_OUT="$GITHUB_WORKSPACE/dist" bash packaging/ci/build-and-test.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packaging/ci/publish.sh "$GITHUB_REF_NAME" dist

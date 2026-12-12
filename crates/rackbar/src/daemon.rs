@@ -97,6 +97,7 @@ async fn rounds(paths: &Paths, state_file: &Path, demo: bool, wake: Arc<Notify>)
     let providers = Providers::new()?;
     let mut config = Config::default();
     let mut projects: Vec<Project> = vec![];
+    let mut keyring_error = None;
     let mut updated_at = 0;
     let mut last_summary = String::new();
     eprintln!("rackbar {} watching {} (state in {})", engine::VERSION, paths.name(), state_file.display());
@@ -110,20 +111,22 @@ async fn rounds(paths: &Paths, state_file: &Path, demo: bool, wake: Arc<Notify>)
             Err(error) => eprintln!("rackbar: {error:#}; keeping the previous settings"),
         }
 
-        let mut busy =
-            engine::state(&config, demo, projects.clone(), engine::ssh_state(paths, &config, demo, &projects, false));
+        let ssh = engine::ssh_state(paths, &config, demo, &projects, false);
+        let mut busy = engine::state(&config, demo, projects.clone(), ssh, keyring_error.clone());
         busy.refreshing = true;
         busy.updated_at = updated_at;
         publish(state_file, &busy);
 
-        projects = if demo {
-            engine::demo_projects()
+        if demo {
+            projects = engine::demo_projects();
         } else {
-            fleet::retaining_previous(engine::fetch(paths, &config, &providers).await, &projects)
-        };
+            let fetched = engine::fetch(paths, &config, &providers).await;
+            projects = fleet::retaining_previous(fetched.projects, &projects);
+            keyring_error = fetched.keyring_error;
+        }
         updated_at = engine::now();
         let ssh = engine::ssh_state(paths, &config, demo, &projects, true);
-        let mut state = engine::state(&config, demo, projects.clone(), ssh);
+        let mut state = engine::state(&config, demo, projects.clone(), ssh, keyring_error.clone());
         state.updated_at = updated_at;
         publish(state_file, &state);
 
@@ -162,6 +165,9 @@ fn summarise(state: &State) -> String {
         SshStatus::Failed { message } => format!("ssh failed: {message}"),
     };
     let mut line = format!("{servers} servers in {} labels, {ssh}", state.projects.len());
+    if let Some(error) = &state.keyring_error {
+        line += &format!("; keyring: {error}");
+    }
     if !failed.is_empty() {
         line += &format!("; failed: {}", failed.join("; "));
     }
