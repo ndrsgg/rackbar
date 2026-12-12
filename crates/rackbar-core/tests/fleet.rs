@@ -80,6 +80,22 @@ fn one_failing_credential_marks_its_label_but_keeps_the_others_servers() {
 }
 
 #[test]
+fn credentials_failing_alike_give_their_label_one_message() {
+    let failed = |key: &str, message: &str| KeyFetch { key: key.into(), result: Err(FetchFailure::new(0, message)) };
+    let hetzner = |key: &str| Credential::new(key, ProviderKind::Hetzner);
+    let accounts = vec![Account::new("acme", vec![hetzner("a"), hetzner("b"), hetzner("c")])];
+
+    let same = fleet::merge(&[failed("a", "keyring locked"), failed("b", "keyring locked")], &accounts);
+    assert_eq!(same[0].error.as_deref(), Some("keyring locked"));
+
+    let mixed = fleet::merge(
+        &[failed("a", "keyring locked"), failed("b", "timeout"), failed("c", "keyring locked")],
+        &accounts,
+    );
+    assert_eq!(mixed[0].error.as_deref(), Some("keyring locked · timeout"));
+}
+
+#[test]
 fn a_failed_project_keeps_last_rounds_list_but_is_never_synced() {
     let last_good = vec![project("acme", vec![server(1, "web-1", Some("203.0.113.10"))], None)];
     let this_round = vec![project("acme", vec![], Some("Hetzner did not answer in time"))];

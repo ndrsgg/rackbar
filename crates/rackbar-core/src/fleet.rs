@@ -27,6 +27,7 @@ pub fn merge(fetches: &[KeyFetch], accounts: &[Account]) -> Vec<Project> {
             Err(failure) => {
                 project.status = failure.status;
                 project.error = Some(match project.error.take() {
+                    Some(earlier) if earlier.split(" · ").any(|message| message == failure.message) => earlier,
                     Some(earlier) => format!("{earlier} · {}", failure.message),
                     None => failure.message.clone(),
                 });
