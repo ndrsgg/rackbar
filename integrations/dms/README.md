@@ -11,9 +11,9 @@ neither stores nor sees them afterwards.
 
 ## Install
 
-The Arch package installs the widget into
-`/etc/xdg/quickshell/dms-plugins/rackbar`. Start the daemon, then enable
-**Rackbar** under Settings → Plugins:
+The `rackbar` package installs the widget into
+`/etc/xdg/quickshell/dms-plugins/rackbar`; the main README says how to get
+it. Start the daemon, then enable **Rackbar** under Settings → Plugins:
 
 ```bash
 systemctl --user enable --now rackbar

@@ -167,8 +167,8 @@
   "Rackbar needs the rackbar command": {
     "Rackbar needs the rackbar command": "Rackbar braucht den Befehl rackbar"
   },
-  "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": {
-    "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": "Das Plugin zeigt, was der Rackbar-Daemon sieht, und %1 ist nicht installiert oder nicht im PATH.\n\nInstalliere es von https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si) und aktiviere das Plugin dann erneut."
+  "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it as https://github.com/wirecurl/rackbar describes, then enable the plugin again.": {
+    "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it as https://github.com/wirecurl/rackbar describes, then enable the plugin again.": "Das Plugin zeigt, was der Rackbar-Daemon sieht, und %1 ist nicht installiert oder nicht im PATH.\n\nInstalliere es, wie https://github.com/wirecurl/rackbar beschreibt, und aktiviere das Plugin dann erneut."
   },
   "Back": {
     "Back": "Zurück"

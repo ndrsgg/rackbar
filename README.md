@@ -21,7 +21,8 @@ the same idea for the Omarchy bar.
 ### Linux
 
 ```bash
-cd packaging/arch && makepkg -si                 # or: cargo build --release
+packaging/package.sh                             # builds HEAD into packaging/dist/
+sudo pacman -U packaging/dist/rackbar-*.pkg.tar.zst
 rackbar account add --label acme                 # asks for the token, no echo
 rackbar list                                     # list web, list --json, list --demo
 systemctl --user enable --now rackbar            # the daemon: polls, keeps the state, syncs ssh
@@ -60,11 +61,14 @@ RACKBAR_PROFILE=dev cargo run -- daemon --demo   # an invented fleet, no token n
 | --- | --- |
 | The code | `cargo test`, `RACKBAR_LIVE=1 cargo test` |
 | A build, without touching your data | `RACKBAR=./target/debug/rackbar packaging/smoke-test.sh` |
-| The package on this machine | `cd packaging/arch && makepkg -si`, then `packaging/smoke-test.sh`; `rackbar --version` names the commit |
-| The package on a clean Arch | `packaging/test-in-container.sh` builds HEAD in a fresh container, installs it, runs the smoke test |
-| A given package (CI artifact, release) | `packaging/test-in-container.sh path/to/rackbar-git-….pkg.tar.zst`, or `sudo pacman -U` it here |
+| The package on this machine | `packaging/package.sh`, `sudo pacman -U packaging/dist/rackbar-*.pkg.tar.zst`, then `packaging/smoke-test.sh`; `rackbar --version` names the commit |
+| The package on a clean Arch | `packaging/test-in-container.sh` builds HEAD in a fresh container, signs it into a pacman repository, installs it from there, runs the smoke test |
+| The published repository | `packaging/test-in-container.sh https://github.com/wirecurl/rackbar/releases/download/repo` |
 
-CI runs the container steps on every change and keeps the package as an artifact.
+CI runs the container steps on every change, signed with a key made for the
+run, and keeps that repository as an artifact. A tag `v<version>` on a commit
+with that Cargo version builds the same way, signed with the release key,
+and publishes the release and the repository.
 
 ## What it does
 
@@ -177,6 +181,7 @@ and a running Secret Service.
 
 ```bash
 cargo build --release
+packaging/package.sh      # the release tarball and, with makepkg, the Arch package
 ```
 
 ## Layout
@@ -186,7 +191,7 @@ cargo build --release
 | `crates/rackbar-core/` | The Rust core: the provider trait and Hetzner behind it, merging credentials into labels, the ssh config renderer and writer, the state the frontends read. |
 | `crates/rackbar/` | The `rackbar` command and daemon: keyring, config, profiles, the state file and socket. |
 | `integrations/dms/` | The Dux Shell (DMS) bar widget, reading the daemon's state. |
-| `packaging/` | The systemd user unit, the Arch PKGBUILD, the smoke test and the container test. |
+| `packaging/` | The systemd user unit, the Arch PKGBUILD, the build script, the smoke test and the container test; `ci/` signs the pacman repository and publishes releases. |
 | `docs/concept.md` | Where Rackbar is going: providers, frontends, platforms. |
 | `macos/RackbarCore/` | The Swift core the macOS app still uses. |
 | `macos/App/` | The SwiftUI app: menu bar panel, settings window, Keychain, the sandboxed folder grant. |

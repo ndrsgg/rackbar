@@ -5,6 +5,7 @@ post_install() {
 ==> Then add a token and let ssh read the hosts:
       rackbar account add --label <name>
       rackbar ssh install
+==> In Dux Shell, enable Rackbar under Settings → Plugins.
 MSG
 }
 
