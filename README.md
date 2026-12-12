@@ -20,9 +20,22 @@ the same idea for the Omarchy bar.
 
 ### Linux
 
+On Arch Linux, from Rackbar's signed pacman repository. The key is
+`Rackbar packages <support@wirecurl.com>`, fingerprint
+`4F48 FB28 3E3E 352B 5995  ECF8 4F33 1833 783A 2197`:
+
 ```bash
-packaging/package.sh                             # builds HEAD into packaging/dist/
-sudo pacman -U packaging/dist/rackbar-*.pkg.tar.zst
+curl -fsSLo /tmp/rackbar.asc https://raw.githubusercontent.com/wirecurl/rackbar/main/packaging/arch/rackbar.asc
+sudo pacman-key --add /tmp/rackbar.asc
+sudo pacman-key --lsign-key 4F48FB283E3E352B5995ECF84F331833783A2197
+printf '\n[rackbar]\nServer = https://github.com/wirecurl/rackbar/releases/download/repo\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu rackbar
+```
+
+Updates then come with `pacman -Syu`. To build the checkout instead:
+`packaging/package.sh`, then `sudo pacman -U packaging/dist/rackbar-*.pkg.tar.zst`.
+
+```bash
 rackbar account add --label acme                 # asks for the token, no echo
 rackbar list                                     # list web, list --json, list --demo
 systemctl --user enable --now rackbar            # the daemon: polls, keeps the state, syncs ssh
