@@ -284,15 +284,19 @@ async fn current_state(paths: &Paths, demo: bool, direct: bool) -> Result<State>
         if let Ok(data) = std::fs::read(paths.state_file()?) {
             if let Ok(state) = serde_json::from_slice::<StateFile>(&data) {
                 let ssh = engine::ssh_state(paths, &config, false, &state.projects, false);
-                let mut fresh = engine::state(&config, false, state.projects, ssh);
+                let mut fresh = engine::state(&config, false, state.projects, ssh, state.keyring_error);
                 fresh.updated_at = state.updated_at;
                 return Ok(fresh);
             }
         }
     }
-    let projects = if demo { engine::demo_projects() } else { engine::fetch(paths, &config, &Providers::new()?).await };
-    let ssh = engine::ssh_state(paths, &config, demo, &projects, false);
-    let mut state = engine::state(&config, demo, projects, ssh);
+    let fetched = if demo {
+        engine::Fetched { projects: engine::demo_projects(), keyring_error: None }
+    } else {
+        engine::fetch(paths, &config, &Providers::new()?).await
+    };
+    let ssh = engine::ssh_state(paths, &config, demo, &fetched.projects, false);
+    let mut state = engine::state(&config, demo, fetched.projects, ssh, fetched.keyring_error);
     state.updated_at = engine::now();
     Ok(state)
 }
@@ -303,6 +307,8 @@ async fn current_state(paths: &Paths, demo: bool, direct: bool) -> Result<State>
 struct StateFile {
     updated_at: u64,
     projects: Vec<Project>,
+    #[serde(default)]
+    keyring_error: Option<String>,
 }
 
 async fn add_account(paths: &Paths, label: &str, provider: &str) -> Result<()> {
@@ -366,6 +372,9 @@ fn status_line(state: &serde_json::Value) -> String {
         Some("failed") => format!(", ssh failed: {}", ssh["message"].as_str().unwrap_or("")),
         _ => String::new(),
     };
+    if let Some(error) = state["keyringError"].as_str() {
+        line += &format!("; keyring: {error}");
+    }
     if state["demo"].as_bool() == Some(true) {
         line += " (demo)";
     }

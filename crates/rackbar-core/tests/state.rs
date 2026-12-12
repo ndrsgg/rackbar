@@ -69,13 +69,18 @@ fn the_state_flags_a_problem_for_the_bar_icon() {
         append_command: String::new(),
         included: false,
     };
-    assert!(!State::new("t", demo::projects(), ssh(SshStatus::Off)).problem);
-    assert!(State::new("t", vec![project("broken", None, Some("401"))], ssh(SshStatus::Off)).problem);
-    assert!(State::new("t", vec![], ssh(SshStatus::Failed { message: "x".into() })).problem);
+    assert!(!State::new("t", demo::projects(), ssh(SshStatus::Off), None).problem);
+    assert!(State::new("t", vec![project("broken", None, Some("401"))], ssh(SshStatus::Off), None).problem);
+    assert!(State::new("t", vec![], ssh(SshStatus::Failed { message: "x".into() }), None).problem);
+    let no_keyring = State::new("t", vec![], ssh(SshStatus::Off), Some("no Secret Service".into()));
+    assert!(no_keyring.problem);
 
-    let json = serde_json::to_value(State::new("t", vec![], ssh(SshStatus::Synced { hosts: 2, at: 3, changed: true })))
-        .unwrap();
+    let json =
+        serde_json::to_value(State::new("t", vec![], ssh(SshStatus::Synced { hosts: 2, at: 3, changed: true }), None))
+            .unwrap();
     assert_eq!(json["version"], 1);
+    assert!(json["keyringError"].is_null());
+    assert_eq!(serde_json::to_value(no_keyring).unwrap()["keyringError"], "no Secret Service");
     assert_eq!(json["ssh"]["status"]["state"], "synced");
     assert_eq!(json["ssh"]["status"]["hosts"], 2);
     assert!(json.get("refreshInterval").is_some());
