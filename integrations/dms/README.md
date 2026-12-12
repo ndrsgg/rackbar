@@ -11,13 +11,16 @@ neither stores nor sees them afterwards.
 
 ## Install
 
-Needs `rackbar` on PATH and its daemon running:
+The Arch package installs the widget into
+`/etc/xdg/quickshell/dms-plugins/rackbar`. Start the daemon, then enable
+**Rackbar** under Settings → Plugins:
 
 ```bash
 systemctl --user enable --now rackbar
 ```
 
-For development, link this folder and reload after a change:
+For development, link this folder; a plugin in `~/.config/dms/plugins` wins
+over the installed one. Reload after a change:
 
 ```bash
 ln -sfn "$PWD" ~/.config/dms/plugins/rackbar

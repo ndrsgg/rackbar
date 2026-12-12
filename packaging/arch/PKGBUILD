@@ -7,7 +7,7 @@
 
 pkgname=rackbar-git
 _name=rackbar
-pkgver=0.1.0.r0.g0000000
+pkgver=0.1.0.r18.g52d887c
 pkgrel=1
 pkgdesc='Servers from every cloud project in the bar and the terminal, with an ssh config that writes itself'
 arch=(x86_64 aarch64)
@@ -16,6 +16,7 @@ license=(MIT)
 depends=(gcc-libs glibc)
 makedepends=(cargo git)
 optdepends=(
+  'dux-shell: the Rackbar bar widget'
   'gnome-keyring: a Secret Service to keep the tokens in'
   'keepassxc: a Secret Service to keep the tokens in'
 )
@@ -61,6 +62,11 @@ package() {
   cd "$_name"
   install -Dm755 target/release/rackbar -t "$pkgdir/usr/bin"
   install -Dm644 packaging/systemd/rackbar.service -t "$pkgdir/usr/lib/systemd/user"
+  # Where Dux Shell looks for plugins installed system-wide.
+  local widget="$pkgdir/etc/xdg/quickshell/dms-plugins/$_name"
+  find integrations/dms -type f ! -name README.md -printf '%P\n' | while read -r file; do
+    install -Dm644 "integrations/dms/$file" "$widget/$file"
+  done
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   install -Dm644 README.md -t "$pkgdir/usr/share/doc/$_name"
 }

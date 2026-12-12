@@ -37,7 +37,11 @@ fi
 
 echo "== installing"
 pacman -U --noconfirm "$package" >/dev/null
-pacman -Qlq "$(pacman -Qpq "$package")" | grep -E '/usr/bin/rackbar$|/rackbar\.service$'
+files=$(pacman -Qlq "$(pacman -Qpq "$package")")
+for file in /usr/bin/rackbar /usr/lib/systemd/user/rackbar.service /etc/xdg/quickshell/dms-plugins/rackbar/plugin.json; do
+  grep -qx "$file" <<<"$files" || { echo "FAIL: the package lacks $file" >&2; exit 1; }
+  echo "$file"
+done
 
 echo "== smoke test as an unprivileged user with a fresh keyring"
 cp "$src/packaging/smoke-test.sh" /home/builder/smoke-test.sh

@@ -35,6 +35,10 @@ and the keyring keys. The daemon is the only process that talks to the
 providers. It writes `$XDG_RUNTIME_DIR/rackbar/state.json` for the bar to
 read, and syncs `~/.ssh/rackbar/config`.
 
+The package puts the Dux Shell (DMS) widget into
+`/etc/xdg/quickshell/dms-plugins/rackbar`; enable **Rackbar** under Settings →
+Plugins and add it to a bar.
+
 Your own `~/.ssh/config` is touched once, by `rackbar ssh install`, and only
 at the end: a comment, `Match all` and `Include rackbar/config`, so whatever
 you set above keeps winning. A symlinked config (stow, chezmoi) is written
