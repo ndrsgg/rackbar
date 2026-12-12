@@ -5,4 +5,10 @@ DerivedData/
 .build/
 .swiftpm/
 build/
-Config/Local.xcconfig
+macos/Config/Local.xcconfig
+/target/
+packaging/arch/src/
+packaging/arch/pkg/
+packaging/arch/rackbar/
+packaging/arch/*.pkg.tar.zst
+packaging/dist/

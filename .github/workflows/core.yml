@@ -1,8 +1,10 @@
-name: RackbarCore
+name: RackbarCore (Swift)
 
 on:
   push:
+    paths: ["macos/**", ".github/workflows/core.yml"]
   pull_request:
+    paths: ["macos/**", ".github/workflows/core.yml"]
 
 jobs:
   test:
@@ -11,5 +13,5 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Test
-        working-directory: RackbarCore
+        working-directory: macos/RackbarCore
         run: swift test

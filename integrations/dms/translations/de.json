@@ -1,0 +1,284 @@
+{
+  "Refresh now": {
+    "Refresh now": "Jetzt aktualisieren"
+  },
+  "Settings": {
+    "Settings": "Einstellungen"
+  },
+  "The Rackbar daemon keeps this list. It is not running.": {
+    "The Rackbar daemon keeps this list. It is not running.": "Der Rackbar-Daemon führt diese Liste. Er läuft gerade nicht."
+  },
+  "Start": {
+    "Start": "Starten"
+  },
+  "The ssh config could not be written": {
+    "The ssh config could not be written": "Die ssh-Config konnte nicht geschrieben werden"
+  },
+  "Rackbar writes your hosts, but ssh does not read them yet.": {
+    "Rackbar writes your hosts, but ssh does not read them yet.": "Rackbar schreibt deine Hosts, aber ssh liest sie noch nicht."
+  },
+  "Set up": {
+    "Set up": "Einrichten"
+  },
+  "Add a read-only API token for each project in the plugin settings.": {
+    "Add a read-only API token for each project in the plugin settings.": "Füge in den Plugin-Einstellungen für jedes Projekt einen API-Token mit Leserechten hinzu."
+  },
+  "Search servers, addresses, labels": {
+    "Search servers, addresses, labels": "Server, Adressen, Labels suchen"
+  },
+  "showing the last list": {
+    "showing the last list": "zeigt die letzte Liste"
+  },
+  "Storage: %1": {
+    "Storage: %1": "Speicher: %1"
+  },
+  "Nothing matches “%1”": {
+    "Nothing matches “%1”": "Nichts passt zu „%1“"
+  },
+  "Projects": {
+    "Projects": "Projekte"
+  },
+  "One read-only API token per Hetzner Cloud project. Tokens under the same label share one heading and one ssh namespace. They are kept in your keyring, never in these settings.": {
+    "One read-only API token per Hetzner Cloud project. Tokens under the same label share one heading and one ssh namespace. They are kept in your keyring, never in these settings.": "Ein API-Token mit Leserechten pro Hetzner-Cloud-Projekt. Tokens unter demselben Label teilen sich eine Überschrift und einen ssh-Namensraum. Sie liegen in deinem Schlüsselbund, nie in diesen Einstellungen."
+  },
+  "1 token": {
+    "1 token": "1 Token"
+  },
+  "%1 tokens": {
+    "%1 tokens": "%1 Tokens"
+  },
+  "%1 servers": {
+    "%1 servers": "%1 Server"
+  },
+  "Remove?": {
+    "Remove?": "Entfernen?"
+  },
+  "Remove": {
+    "Remove": "Entfernen"
+  },
+  "Label, e.g. acme": {
+    "Label, e.g. acme": "Label, z. B. acme"
+  },
+  "API token (read-only)": {
+    "API token (read-only)": "API-Token (nur lesen)"
+  },
+  "Add": {
+    "Add": "Hinzufügen"
+  },
+  "Added %1": {
+    "Added %1": "%1 hinzugefügt"
+  },
+  "Create the token in the Hetzner Cloud Console under Security → API tokens → Generate, with Read permission. Rackbar checks it before keeping it.": {
+    "Create the token in the Hetzner Cloud Console under Security → API tokens → Generate, with Read permission. Rackbar checks it before keeping it.": "Erstelle den Token in der Hetzner Cloud Console unter Sicherheit → API-Tokens → Generieren, mit Leserechten. Rackbar prüft ihn, bevor es ihn speichert."
+  },
+  "Open the Hetzner Cloud Console": {
+    "Open the Hetzner Cloud Console": "Hetzner Cloud Console öffnen"
+  },
+  "Every server with a public IPv4 becomes `Host <label>/<server>`, in ssh, scp, rsync and tab completion. Rackbar writes its own file and nothing is written while a project fails to load.": {
+    "Every server with a public IPv4 becomes `Host <label>/<server>`, in ssh, scp, rsync and tab completion. Rackbar writes its own file and nothing is written while a project fails to load.": "Jeder Server mit öffentlicher IPv4 wird zu `Host <label>/<server>`, in ssh, scp, rsync und der Tab-Vervollständigung. Rackbar schreibt eine eigene Datei, und solange ein Projekt nicht lädt, wird nichts geschrieben."
+  },
+  "%1 hosts in %2": {
+    "%1 hosts in %2": "%1 Hosts in %2"
+  },
+  "Not written: %1 failed to load": {
+    "Not written: %1 failed to load": "Nicht geschrieben: %1 konnte nicht geladen werden"
+  },
+  "Waiting for the first refresh": {
+    "Waiting for the first refresh": "Wartet auf die erste Aktualisierung"
+  },
+  "Paused while the daemon shows the demo fleet": {
+    "Paused while the daemon shows the demo fleet": "Pausiert, solange der Daemon die Demo-Flotte zeigt"
+  },
+  "The ssh sync is off": {
+    "The ssh sync is off": "Der ssh-Sync ist aus"
+  },
+  "Turn on and add to ~/.ssh/config": {
+    "Turn on and add to ~/.ssh/config": "Einschalten und in ~/.ssh/config eintragen"
+  },
+  "Turn off and remove from ~/.ssh/config": {
+    "Turn off and remove from ~/.ssh/config": "Ausschalten und aus ~/.ssh/config entfernen"
+  },
+  "Adds three lines at the end of ~/.ssh/config, so everything you set above them keeps winning. A backup is kept beside it the first time.": {
+    "Adds three lines at the end of ~/.ssh/config, so everything you set above them keeps winning. A backup is kept beside it the first time.": "Fügt drei Zeilen ans Ende von ~/.ssh/config an, damit alles, was du darüber einstellst, Vorrang behält. Beim ersten Mal wird daneben ein Backup angelegt."
+  },
+  "User": {
+    "User": "Benutzer"
+  },
+  "Identity file": {
+    "Identity file": "Schlüsseldatei"
+  },
+  "Refresh": {
+    "Refresh": "Aktualisierung"
+  },
+  "Every minute": {
+    "Every minute": "Jede Minute"
+  },
+  "Every 2 minutes": {
+    "Every 2 minutes": "Alle 2 Minuten"
+  },
+  "Every 5 minutes": {
+    "Every 5 minutes": "Alle 5 Minuten"
+  },
+  "Every 15 minutes": {
+    "Every 15 minutes": "Alle 15 Minuten"
+  },
+  "Every hour": {
+    "Every hour": "Jede Stunde"
+  },
+  "How often the daemon asks the providers": {
+    "How often the daemon asks the providers": "Wie oft der Daemon die Anbieter fragt"
+  },
+  "Three requests per token each time. Opening the panel does not ask again.": {
+    "Three requests per token each time. Opening the panel does not ask again.": "Jedes Mal drei Anfragen pro Token. Das Öffnen des Panels fragt nicht erneut."
+  },
+  "Every %1 s": {
+    "Every %1 s": "Alle %1 s"
+  },
+  "Widget": {
+    "Widget": "Widget"
+  },
+  "A click on a server copies": {
+    "A click on a server copies": "Ein Klick auf einen Server kopiert"
+  },
+  "Its IPv4 address": {
+    "Its IPv4 address": "Seine IPv4-Adresse"
+  },
+  "Its ssh alias": {
+    "Its ssh alias": "Seinen ssh-Alias"
+  },
+  "Show Storage Boxes": {
+    "Show Storage Boxes": "Storage Boxes anzeigen"
+  },
+  "Show the number of servers in the bar": {
+    "Show the number of servers in the bar": "Anzahl der Server in der Leiste anzeigen"
+  },
+  "Profile": {
+    "Profile": "Profil"
+  },
+  "Leave empty. A development build runs under its own profile, e.g. dev.": {
+    "Leave empty. A development build runs under its own profile, e.g. dev.": "Leer lassen. Ein Entwickler-Build läuft unter einem eigenen Profil, z. B. dev."
+  },
+  "rackbar command": {
+    "rackbar command": "rackbar-Befehl"
+  },
+  "The rackbar binary, if it is not on PATH.": {
+    "The rackbar binary, if it is not on PATH.": "Das rackbar-Programm, falls es nicht im PATH liegt."
+  },
+  "Rackbar needs the rackbar command": {
+    "Rackbar needs the rackbar command": "Rackbar braucht den Befehl rackbar"
+  },
+  "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": {
+    "The plugin shows what the Rackbar daemon sees, and %1 is not installed or not on PATH.\n\nInstall it from https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si), then enable the plugin again.": "Das Plugin zeigt, was der Rackbar-Daemon sieht, und %1 ist nicht installiert oder nicht im PATH.\n\nInstalliere es von https://github.com/wirecurl/rackbar (packaging/arch: makepkg -si) und aktiviere das Plugin dann erneut."
+  },
+  "Back": {
+    "Back": "Zurück"
+  },
+  "Private": {
+    "Private": "Privat"
+  },
+  "Reverse DNS": {
+    "Reverse DNS": "Reverse DNS"
+  },
+  "Plan": {
+    "Plan": "Typ"
+  },
+  "Image": {
+    "Image": "Image"
+  },
+  "Location": {
+    "Location": "Standort"
+  },
+  "Created": {
+    "Created": "Erstellt"
+  },
+  "Volume": {
+    "Volume": "Volume"
+  },
+  "no address": {
+    "no address": "keine Adresse"
+  },
+  "Details": {
+    "Details": "Details"
+  },
+  "The Rackbar engine is newer or older than this plugin. Update both.": {
+    "The Rackbar engine is newer or older than this plugin. Update both.": "Die Rackbar-Engine ist neuer oder älter als dieses Plugin. Aktualisiere beide."
+  },
+  "Could not refresh": {
+    "Could not refresh": "Aktualisieren fehlgeschlagen"
+  },
+  "Start the %1 daemon from a terminal": {
+    "Start the %1 daemon from a terminal": "Starte den %1-Daemon im Terminal"
+  },
+  "Could not start the Rackbar daemon": {
+    "Could not start the Rackbar daemon": "Der Rackbar-Daemon ließ sich nicht starten"
+  },
+  "Copied %1": {
+    "Copied %1": "%1 kopiert"
+  },
+  "Setting not saved": {
+    "Setting not saved": "Einstellung nicht gespeichert"
+  },
+  "ssh now reads Rackbar's hosts": {
+    "ssh now reads Rackbar's hosts": "ssh liest jetzt die Hosts von Rackbar"
+  },
+  "Added to the end of ~/.ssh/config. Undo in the plugin settings.": {
+    "Added to the end of ~/.ssh/config. Undo in the plugin settings.": "Ans Ende von ~/.ssh/config angefügt. Rückgängig in den Plugin-Einstellungen."
+  },
+  "Could not edit ~/.ssh/config": {
+    "Could not edit ~/.ssh/config": "~/.ssh/config ließ sich nicht bearbeiten"
+  },
+  "Rackbar's lines are out of ~/.ssh/config": {
+    "Rackbar's lines are out of ~/.ssh/config": "Die Zeilen von Rackbar sind aus ~/.ssh/config entfernt"
+  },
+  "Removed %1": {
+    "Removed %1": "%1 entfernt"
+  },
+  "Could not remove %1": {
+    "Could not remove %1": "%1 ließ sich nicht entfernen"
+  },
+  "just now": {
+    "just now": "gerade eben"
+  },
+  "%1 min ago": {
+    "%1 min ago": "vor %1 Min."
+  },
+  "%1 h ago": {
+    "%1 h ago": "vor %1 Std."
+  },
+  "The Rackbar daemon is not running": {
+    "The Rackbar daemon is not running": "Der Rackbar-Daemon läuft nicht"
+  },
+  "No projects yet": {
+    "No projects yet": "Noch keine Projekte"
+  },
+  "%1 failed": {
+    "%1 failed": "%1 fehlgeschlagen"
+  },
+  "refreshing": {
+    "refreshing": "aktualisiert"
+  },
+  "demo": {
+    "demo": "Demo"
+  },
+  "1 server": {
+    "1 server": "1 Server"
+  },
+  "1 project": {
+    "1 project": "1 Projekt"
+  },
+  "%1 projects": {
+    "%1 projects": "%1 Projekten"
+  },
+  "Could not restart the Rackbar daemon": {
+    "Could not restart the Rackbar daemon": "Der Rackbar-Daemon ließ sich nicht neu starten"
+  },
+  "The daemon still runs the build from before the update.": {
+    "The daemon still runs the build from before the update.": "Der Daemon läuft noch mit dem Build von vor dem Update."
+  },
+  "Restart": {
+    "Restart": "Neu starten"
+  },
+  "%1 in %2": {
+    "servers in projects": "%1 in %2"
+  }
+}

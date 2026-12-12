@@ -1,0 +1,36 @@
+# The Rackbar daemon: asks the providers once per interval, keeps the state
+# the bar plugins read, and syncs ~/.ssh/rackbar/config.
+#
+#   systemctl --user enable --now rackbar
+#   journalctl --user -u rackbar -f
+[Unit]
+Description=Rackbar: your servers at every provider, for the bar
+Documentation=https://github.com/wirecurl/rackbar
+# The keyring is unlocked with the graphical login.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/rackbar daemon
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+
+# It reads the config and the keyring, talks HTTPS, and writes only its
+# runtime folder and its ssh folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%t -%h/.ssh
+PrivateTmp=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=graphical-session.target

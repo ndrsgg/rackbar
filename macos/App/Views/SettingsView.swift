@@ -335,7 +335,7 @@ private struct GeneralSettings: View {
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                 Link("rackbar.app", destination: URL(string: "https://rackbar.app")!)
-                Link("Source code", destination: URL(string: "https://github.com/ndrsgg/rackbar")!)
+                Link("Source code", destination: URL(string: "https://github.com/wirecurl/rackbar")!)
                 Text("Rackbar is not affiliated with Hetzner Online GmbH.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

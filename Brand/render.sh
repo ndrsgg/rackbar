@@ -27,7 +27,7 @@ master icon-light.svg "$work/large.png"
 master icon-small-light.svg "$work/small.png"
 
 # macOS icon set. At 32 px and below the small master is used.
-set_dir=../App/Assets.xcassets/AppIcon.appiconset
+set_dir=../macos/App/Assets.xcassets/AppIcon.appiconset
 size() { sips -z "$2" "$2" "$work/$1.png" --out "$set_dir/$3" >/dev/null; }
 size small 16 icon_16x16.png
 size small 32 icon_16x16@2x.png
