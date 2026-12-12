@@ -55,6 +55,8 @@ rackbar status
 rackbar list                                     # list web, list --json, list --demo
 ```
 
+<img src="docs/dms-widget.png" alt="The Rackbar widget in Dux Shell, with an invented fleet" width="360">
+
 In Dux Shell, enable **Rackbar** under Settings → Plugins and add it to a bar;
 the package puts the widget into `/etc/xdg/quickshell/dms-plugins/rackbar`.
 The widget can do the steps above too: start the daemon, add a token, set up
