@@ -14,8 +14,9 @@ the same idea for the Omarchy bar.
 
 > **Linux, in progress.** The engine is being rewritten in Rust
 > (`crates/`) as one core for every platform and, later, more providers than
-> Hetzner. On Linux, `rackbar` and its daemon work today; a DankMaterialShell
-> plugin comes next. The macOS app under `macos/` still uses the Swift core.
+> Hetzner; [docs/concept.md](docs/concept.md) has the plan. On Linux,
+> `rackbar`, its daemon and the [Dux Shell widget](integrations/dms/) work
+> today. The macOS app under `macos/` still uses the Swift core.
 
 ### Linux
 
@@ -180,7 +181,9 @@ cargo build --release
 | --- | --- |
 | `crates/rackbar-core/` | The Rust core: the provider trait and Hetzner behind it, merging credentials into labels, the ssh config renderer and writer, the state the frontends read. |
 | `crates/rackbar/` | The `rackbar` command and daemon: keyring, config, profiles, the state file and socket. |
+| `integrations/dms/` | The Dux Shell (DMS) bar widget, reading the daemon's state. |
 | `packaging/` | The systemd user unit, the Arch PKGBUILD, the smoke test and the container test. |
+| `docs/concept.md` | Where Rackbar is going: providers, frontends, platforms. |
 | `macos/RackbarCore/` | The Swift core the macOS app still uses. |
 | `macos/App/` | The SwiftUI app: menu bar panel, settings window, Keychain, the sandboxed folder grant. |
 | `macos/App/Rackbar.entitlements` | Everything the sandbox lets Rackbar do. |
