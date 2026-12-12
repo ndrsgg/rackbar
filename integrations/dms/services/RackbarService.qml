@@ -34,6 +34,8 @@ Singleton {
     readonly property bool refreshing: state?.refreshing ?? false
     readonly property bool problem: !running || (state?.problem ?? false)
     readonly property bool demo: state?.demo ?? false
+    // Set when the daemon could not reach a Secret Service; no token can be added then.
+    readonly property string keyringError: state?.keyringError ?? ""
     readonly property var ssh: state?.ssh ?? null
     readonly property string sshState: ssh?.status?.state ?? "off"
     // Only a daemon that says so: one older than the plugin does not report

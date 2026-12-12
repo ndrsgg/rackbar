@@ -280,5 +280,8 @@
   },
   "%1 in %2": {
     "servers in projects": "%1 in %2"
+  },
+  "There is no keyring to keep the tokens in. Install gnome-keyring or KeePassXC with its Secret Service turned on, then log in again.": {
+    "There is no keyring to keep the tokens in. Install gnome-keyring or KeePassXC with its Secret Service turned on, then log in again.": "Es gibt keinen Schlüsselbund für die Tokens. Installiere gnome-keyring oder KeePassXC mit eingeschaltetem Secret Service und melde dich neu an."
   }
 }

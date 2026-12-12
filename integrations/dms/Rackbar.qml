@@ -171,6 +171,14 @@ PluginComponent {
                 }
 
                 Notice {
+                    visible: !popout.selected && RackbarService.keyringError.length > 0
+                    isError: true
+                    iconName: "key_off"
+                    text: I18n.trFor("rackbar", "There is no keyring to keep the tokens in. Install gnome-keyring or KeePassXC with its Secret Service turned on, then log in again.")
+                    detail: RackbarService.keyringError
+                }
+
+                Notice {
                     visible: !popout.selected && RackbarService.sshState === "failed"
                     isError: true
                     iconName: "terminal"
@@ -188,7 +196,7 @@ PluginComponent {
                 }
 
                 Notice {
-                    visible: !popout.selected && RackbarService.running && RackbarService.projects.length === 0
+                    visible: !popout.selected && RackbarService.running && RackbarService.projects.length === 0 && !RackbarService.keyringError
                     iconName: "add_circle"
                     text: I18n.trFor("rackbar", "Add a read-only API token for each project in the plugin settings.")
                     actionText: I18n.trFor("rackbar", "Settings")
